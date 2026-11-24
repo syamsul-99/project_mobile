@@ -1,65 +1,71 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
+export type ThemeColors = {
+  background: string;
+  surface: string;
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  border: string;
+  primary: string;
+  primaryText: string;
+  progressTrack: string;
+  iconBg: string;
+  correctBg: string;
+  wrongBg: string;
+  wrong: string;
+  warning: string;
+  badgeBeginnerBg: string;
+  badgeBeginnerText: string;
+  badgeIntermediateBg: string;
+  badgeIntermediateText: string;
+  badgeAdvancedBg: string;
+  badgeAdvancedText: string;
+  shadow: string;
+};
 
-import '@/global.css';
+export const lightColors: ThemeColors = {
+  background: "#e80b9b",
+  surface: "#FFFFFF",
+  text: "#1A1A1A",
+  textSecondary: "#333333",
+  textMuted: "#666666",
+  border: "#DDDDDD",
+  primary: "#58CC02",
+  primaryText: "#FFFFFF",
+  progressTrack: "#E0E0E0",
+  iconBg: "#E8F5E9",
+  correctBg: "#E8F5E9",
+  wrongBg: "#FFEBEE",
+  wrong: "#FF4B4B",
+  warning: "#E65100",
+  badgeBeginnerBg: "#E8F5E9",
+  badgeBeginnerText: "#2E7D32",
+  badgeIntermediateBg: "#FFF3E0",
+  badgeIntermediateText: "#E65100",
+  badgeAdvancedBg: "#FFEBEE",
+  badgeAdvancedText: "#C62828",
+  shadow: "#000000",
+};
 
-import { Platform } from 'react-native';
-
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
-} as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const darkColors: ThemeColors = {
+  background: "#000000",
+  surface: "#1B2530",
+  text: "#F1F5F9",
+  textSecondary: "#D5DDE6",
+  textMuted: "#9AA7B5",
+  border: "#2F3B49",
+  primary: "#58CC02",
+  primaryText: "#FFFFFF",
+  progressTrack: "#2F3B49",
+  iconBg: "#1E3A24",
+  correctBg: "#16311A",
+  wrongBg: "#3A1C1F",
+  wrong: "#FF6B6B",
+  warning: "#FFB74D",
+  badgeBeginnerBg: "#1E3A24",
+  badgeBeginnerText: "#81C784",
+  badgeIntermediateBg: "#3D2A12",
+  badgeIntermediateText: "#FFB74D",
+  badgeAdvancedBg: "#3D1A1D",
+  badgeAdvancedText: "#EF9A9A",
+  shadow: "#000000",
+};

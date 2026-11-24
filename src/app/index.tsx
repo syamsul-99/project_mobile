@@ -1,98 +1,201 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useStyles, useTheme } from "../context/ThemeContext";
+import { supabase } from "../lib/supabase";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function HomeMenu() {
+  const router = useRouter();
+  const styles = useStyles();
+  const { colors } = useTheme();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+
+  // Ambil data user yang sedang login saat halaman dibuka
+  useEffect(() => {
+    const getUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user) {
+        setUserEmail(data.user.email ?? "Pengguna");
+      }
+    };
+    getUser();
+  }, []);
+
+  // Fungsi Logout yang sudah diperbaiki untuk Web & HP
+  const handleLogout = async () => {
+    // Fungsi internal untuk mengeksekusi logout
+    const executeLogout = async () => {
+      setIsLoggingOut(true);
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        if (Platform.OS === "web") {
+          window.alert(`Error: ${error.message}`);
+        } else {
+          Alert.alert("Error", error.message);
+        }
+        setIsLoggingOut(false);
+      }
+      // Jika berhasil, Route Guard di _layout.tsx akan otomatis melempar ke halaman /auth
+    };
+
+    // Jika berjalan di Web Browser
+    if (Platform.OS === "web") {
+      const confirmLogout = window.confirm(
+        "Apakah kamu yakin ingin keluar dari aplikasi?",
+      );
+      if (confirmLogout) {
+        await executeLogout();
+      }
+    }
+    // Jika berjalan di HP (Android/iOS)
+    else {
+      Alert.alert(
+        "Konfirmasi Logout",
+        "Apakah kamu yakin ingin keluar dari aplikasi?",
+        [
+          { text: "Batal", style: "cancel" },
+          {
+            text: "Keluar",
+            style: "destructive",
+            onPress: executeLogout,
+          },
+        ],
+      );
+    }
+  };
+
+  const menus = [
+    { id: 1, title: "Quiz", icon: "game-controller", route: "/quiz" },
+    { id: 2, title: "Translate", icon: "language", route: "/translate" },
+    { id: 3, title: "Camera", icon: "camera", route: null },
+    { id: 4, title: "Listening", icon: "headset", route: null },
+    { id: 5, title: "Grammarly", icon: "mic", route: null },
+    { id: 6, title: "Vocabulary", icon: "book", route: "/users" },
+  ];
+
+  const handlePress = (route: string | null) => {
+    if (route) {
+      router.push(route as any);
+    } else {
+      if (Platform.OS === "web") {
+        window.alert("Fitur ini akan segera hadir!");
+      } else {
+        alert("Fitur ini akan segera hadir!");
+      }
+    }
+  };
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Header dengan Info User & Tombol Logout */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 16,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { marginBottom: 4 }]}>
+              Mau belajar apa hari ini?
+            </Text>
+            <Text style={styles.headerSubtitle}>
+              Login sebagai:{" "}
+              <Text style={{ fontWeight: "bold", color: colors.primary }}>
+                {userEmail || "Memuat..."}
+              </Text>
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            onPress={handleLogout}
+            disabled={isLoggingOut}
+            style={{
+              backgroundColor: colors.wrongBg,
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.wrong,
+              marginLeft: 10,
+            }}
+          >
+            {isLoggingOut ? (
+              <ActivityIndicator size="small" color={colors.wrong} />
+            ) : (
+              <Ionicons name="log-out-outline" size={24} color={colors.wrong} />
+            )}
+          </TouchableOpacity>
+        </View>
+
+        <Text style={[styles.headerSubtitle, { marginBottom: 24 }]}>
+          Pilih fitur di bawah ini untuk mulai belajar.
+        </Text>
+
+        {/* Grid Menu */}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+          }}
+        >
+          {menus.map((menu) => (
+            <TouchableOpacity
+              key={menu.id}
+              onPress={() => handlePress(menu.route)}
+              style={{
+                width: "48%",
+                backgroundColor: colors.surface,
+                padding: 20,
+                borderRadius: 16,
+                marginBottom: 16,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <View
+                style={{
+                  backgroundColor: colors.iconBg,
+                  padding: 16,
+                  borderRadius: 50,
+                  marginBottom: 12,
+                }}
+              >
+                <Ionicons
+                  name={menu.icon as any}
+                  size={32}
+                  color={colors.primary}
+                />
+              </View>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "bold",
+                  color: colors.text,
+                  textAlign: "center",
+                }}
+              >
+                {menu.title}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
