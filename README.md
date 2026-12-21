@@ -1,6 +1,6 @@
 # My App — Belajar Bahasa Inggris
 
-Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, kuis per pelajaran, kamus terjemahan, scan & terjemah teks dari foto, dan chatbot tutor AI bersuara. Progres kuis disimpan per akun menggunakan Supabase Auth + AsyncStorage.
+Aplikasi mobile (Expo SDK 58 / React Native 0.88) untuk latihan bahasa Inggris: login akun, kuis per pelajaran, kamus terjemahan, scan & terjemah teks dari foto, chatbot tutor AI bersuara, dan notifikasi pengingat belajar. Progres kuis disimpan per akun menggunakan Supabase Auth + AsyncStorage.
 
 > Peta struktur kode lengkap untuk dibaca orang lain / AI ada di [`PLAN.md`](./PLAN.md).
 
@@ -13,6 +13,9 @@ Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, 
 - Kamus terjemahan EN ↔ ID
 - Scan & translate: foto dari kamera/galeri → OCR + terjemah (Supabase Edge Function)
 - Chatbot Tutor AI + balasan suara (OpenRouter + Fish Audio via Edge Function)
+- Notifikasi lokal: instan, terjadwal 5 detik, alarm harian 12:00, batalkan/hapus semua
+- Push token: daftar, tampilkan, salin (`expo-notifications`, perangkat fisik)
+- Tap notifikasi → routing otomatis ke layar terkait (`data.screen`)
 - Halaman dummy Modul 5: location, document picker, camera, accelerometer
 - Tema terang/gelap
 
@@ -27,6 +30,9 @@ Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, 
 | `src/app/translate/index.tsx` | Layar kamus terjemahan |
 | `src/app/camera/index.tsx` | Scan teks: kamera/galeri → OCR + terjemah |
 | `src/app/chatbot/index.tsx` | Chatbot tutor AI + pemutar audio |
+| `src/app/notifications/index.tsx` | Notifikasi lokal: instan, tertunda, harian, batalkan/hapus |
+| `src/app/notifications/push.tsx` | Daftar & salin Expo push token |
+| `src/services/notificationService.ts` | Handler, channel Android, jadwal, push token |
 | `src/app/dummy.tsx` | Halaman belajar dasar React Native + menu dummy |
 | `src/app/dummy/*.tsx` | Demo location, document picker, camera, sensor |
 | `supabase/schema.sql` | Tabel `chat_history`, `user_progress`, RLS, bucket `chat-audio` |
@@ -60,6 +66,14 @@ npx expo install expo-camera expo-document-picker expo-file-system expo-clipboar
 ```
 
 `expo-secure-store`, `expo-camera`, `expo-audio`, dan native module lain butuh dev build / APK baru — tidak cukup reload Expo Go.
+
+Catatan notifikasi:
+- Plugin `expo-notifications` sudah terdaftar di `app.json`.
+- Notifikasi lokal jalan di Android/iOS (di web listener dilewati).
+- Push token (remote push) tidak didukung di Expo Go SDK 53+; butuh perangkat fisik + dev build/APK.
+- Routing notifikasi diatur di `src/app/_layout.tsx` (`routeFromNotificationData`):
+  `data.screen` → layar tujuan, lalu fallback `type === "study_reminder"` → `/quiz`,
+  `type === "scheduled_reminder"` → `/notifications`, `orderId` → `/chatbot`, default `/`.
 
 ## Konfigurasi Supabase
 

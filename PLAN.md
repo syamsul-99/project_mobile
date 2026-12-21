@@ -6,7 +6,7 @@ sesuai bagian yang mau diubah.
 
 ## Ringkasan
 
-- Aplikasi belajar bahasa Inggris berbasis **Expo SDK 57 + expo-router + TypeScript (strict)**.
+- Aplikasi belajar bahasa Inggris berbasis **Expo SDK 58 (React Native 0.88, React 19.3) + expo-router + TypeScript (strict)**.
 - Backend: **Supabase** (Auth, Postgres + RLS, Storage, Edge Functions/Deno).
 - Entry point: `package.json` → `expo-router/entry`.
 - Root route ada di **`src/app/`** (expo-router memprioritaskan `src/app` dibanding `app` di root).
@@ -28,6 +28,9 @@ my-app/
 │  │  ├─ translate/index.tsx   # /translate     Kamus EN <-> ID
 │  │  ├─ camera/index.tsx      # /camera        Foto/galeri -> OCR + terjemah (Edge Function)
 │  │  ├─ chatbot/index.tsx     # /chatbot       Chat tutor AI + audio (Edge Function)
+│  │  ├─ notifications/
+│  │  │  ├─ index.tsx          # /notifications       Notifikasi lokal (instan, tertunda, harian)
+│  │  │  └─ push.tsx           # /notifications/push  Ambil & salin push token
 │  │  └─ dummy.tsx + dummy/    # /dummy, /dummy/{location,document,camera,sensor}
 │  │                           #               Halaman belajar modul 5, di luar alur demo
 │  ├─ components/              # Header, LessonCard, ProgressBar, Loading
@@ -43,7 +46,8 @@ my-app/
 │  ├─ lib/supabase.ts          # createClient Supabase (pakai ExpoSecureStoreAdapter)
 │  ├─ services/
 │  │  ├─ storage.ts            # Adapter SecureStore/localStorage + progressKey()
-│  │  └─ dictionaryService.ts  # translateAsync() via API publik
+│  │  ├─ dictionaryService.ts  # translateAsync() via API publik
+│  │  └─ notificationService.ts # Handler, channel Android, jadwal, push token
 │  ├─ types/index.ts           # interface Lesson, Question
 │  └─ utils/delay.ts           # helper delay
 ├─ supabase/
@@ -53,7 +57,7 @@ my-app/
 │  │  └─ ocr-translate/        # Deno: OpenRouter vision -> { translatedText }
 │  └─ .temp/                   # diabaikan git
 ├─ assets/                     # ikon, splash, gambar template
-├─ app.json                    # konfigurasi Expo + plugins (router, splash, secure-store, audio, camera, location)
+├─ app.json                    # konfigurasi Expo + plugins (router, splash, secure-store, audio, camera, location, notifications)
 ├─ package.json                # dependency + script
 ├─ tsconfig.json               # strict, paths @/* -> src/*
 ├─ DEMO_MODUL.md               # panduan demo modul (token persisten, SecureStore, loading)
@@ -131,6 +135,27 @@ my-app/
 - `dummy/sensor.tsx`: `expo-sensors` Accelerometer, subscribe/unsubscribe di `useEffect`.
 - Tidak ada menu dari alur utama yang mengarah ke sini; buka lewat URL `/dummy`.
 
+### 8. Notifikasi (lokal & push token)
+
+- `src/services/notificationService.ts`:
+  - `Notifications.setNotificationHandler` → tampilkan banner/list/suara saat app foreground.
+  - `setupAndroidChannel()` membuat channel `study-reminder` (importance HIGH).
+  - `kirimNotifikasiInstan()` → `trigger: null`, data `{ type: "study_reminder", screen: "/quiz" }`.
+  - `jadwalkanNotifikasiTertunda(detik)` → `TIME_INTERVAL`, data `{ type: "scheduled_reminder", screen: "/notifications" }`.
+  - `scheduleDailyLunchReminder()` → `DAILY` jam 12:00, data `{ promoCode: "BELAJAR99", screen: "/quiz" }`.
+  - `batalkanNotifikasi(id)`, `hapusSemuaNotifikasi()`.
+  - `registerForPushNotificationsAsync()` → cek device fisik, minta izin, `getExpoPushTokenAsync({ projectId })`.
+- `src/app/notifications/index.tsx`: tombol untuk semua aksi di atas + navigasi ke `/notifications/push`.
+- `src/app/notifications/push.tsx`: tampilkan & salin push token (`expo-clipboard`).
+- `src/app/_layout.tsx`:
+  - Listener `addNotificationReceivedListener` (log) dan `addNotificationResponseReceivedListener` (routing).
+  - `routeFromNotificationData(data)`: prioritas `data.screen` (string diawali `/`), lalu
+    `type === "study_reminder"` → `/quiz`, `type === "scheduled_reminder"` → `/notifications`,
+    `orderId` → `/chatbot`, selain itu `/`.
+  - Cold start: `getLastNotificationResponseAsync()` sekali setelah `isLoading` selesai dan `session` ada.
+  - Listener & cold start dilewati di web (`Platform.OS === "web"`).
+- Menu home: `{ id: 6, title: "Notifikasi", icon: "notifications", route: "/notifications" }`.
+
 ## Backend Supabase
 
 ### Tabel (`supabase/schema.sql`, idempotent — jalankan di SQL Editor)
@@ -178,8 +203,9 @@ npx supabase functions deploy ocr-translate
 5. Panggilan backend rahasia lewat Edge Function (`supabase.functions.invoke`), jangan taruh API key
    di aplikasi. Variabel `EXPO_PUBLIC_*` hanya untuk URL + anon key Supabase.
 6. Tipe strict: hindari `any` baru; `npx tsc --noEmit` harus bersih sebelum commit.
-7. `expo-file-system` v57: API lama (`readAsStringAsync`) harus diimpor dari
+7. `expo-file-system` v58: API lama (`readAsStringAsync`) harus diimpor dari
    `expo-file-system/legacy`, bukan paket utama.
+8. Kode notifikasi harus aman di web: bungkus listener dengan cek `Platform.OS === "web"`.
 
 ## Perintah
 
@@ -194,5 +220,7 @@ npx tsc --noEmit         # cek tipe
 - `expo-secure-store` dan native module lain butuh dev build/APK; Expo Go terbatas.
 - Progres kuis hanya tersimpan lokal di device (belum sinkron ke `user_progress`).
 - Fitur Listening dan Grammarly belum ada (`route: null`).
-- Halaman `notifications/` dan `vocabulary/` pernah ada di working tree tapi sudah dihapus;
-  `expo-notifications` masih terpasang di `package.json` walau belum dipakai kode.
+- Push notification (remote) tidak didukung di Expo Go SDK 53+; notifikasi lokal tetap jalan.
+  Ambil push token butuh perangkat fisik + dev build/APK.
+- Notifikasi hanya aktif di Android/iOS; di web listener dilewati.
+- Halaman `vocabulary/` sudah dihapus dan tidak ada di route saat ini.

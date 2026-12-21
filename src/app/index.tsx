@@ -75,6 +75,7 @@ export default function HomeMenu() {
     { id: 3, title: "Camera", icon: "camera", route: "/camera" },
     { id: 4, title: "Listening", icon: "headset", route: null },
     { id: 5, title: "Chatbot", icon: "chatbubbles", route: "/chatbot" }, // <--- DIUBAH JADI CHATBOT
+    { id: 6, title: "Notifikasi", icon: "notifications", route: "/notifications" },
   ];
 
   const handlePress = (route: string | null) => {

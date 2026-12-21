@@ -46,7 +46,8 @@
         {
           "locationWhenInUsePermission": "Aplikasi memakai lokasi untuk menampilkan posisi kamu saat ini."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
