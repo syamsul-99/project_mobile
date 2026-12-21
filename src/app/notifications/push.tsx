@@ -36,7 +36,10 @@ export default function PushScreen() {
   const handleCopy = async () => {
     if (!token) return;
     await Clipboard.setStringAsync(token);
-    Alert.alert("Tersalin", "Push token berhasil disalin!");
+    Alert.alert(
+      "Disalin",
+      "Token sudah ada di clipboard. Tempel di https://expo.dev/notifications",
+    );
   };
 
   return (
@@ -49,11 +52,37 @@ export default function PushScreen() {
           fontSize: 24,
           fontWeight: "bold",
           color: colors.text,
-          marginBottom: 20,
+          marginBottom: 16,
         }}
       >
         Push Notification Token
       </Text>
+
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          padding: 16,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginBottom: 16,
+        }}
+      >
+        <Text
+          style={{ fontWeight: "bold", color: colors.text, marginBottom: 8 }}
+        >
+          ExponentPushToken:
+        </Text>
+        <Text
+          style={{
+            color: token ? colors.primary : colors.textMuted,
+            fontSize: 13,
+          }}
+          selectable
+        >
+          {token ?? "Belum ada token. Tekan tombol di bawah."}
+        </Text>
+      </View>
 
       <TouchableOpacity
         onPress={handleRegister}
@@ -62,7 +91,7 @@ export default function PushScreen() {
           backgroundColor: colors.primary,
           padding: 16,
           borderRadius: 12,
-          marginBottom: 20,
+          marginBottom: 12,
           alignItems: "center",
         }}
       >
@@ -77,43 +106,30 @@ export default function PushScreen() {
         )}
       </TouchableOpacity>
 
-      {token && (
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            padding: 16,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text
-            style={{ fontWeight: "bold", color: colors.text, marginBottom: 8 }}
-          >
-            ExponentPushToken:
-          </Text>
-          <Text
-            style={{ color: colors.primary, fontSize: 12, marginBottom: 14 }}
-            selectable
-          >
-            {token}
-          </Text>
+      <TouchableOpacity
+        onPress={handleCopy}
+        disabled={!token}
+        style={{
+          backgroundColor: colors.surface,
+          padding: 14,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.primary,
+          alignItems: "center",
+          opacity: token ? 1 : 0.4,
+          marginBottom: 16,
+        }}
+      >
+        <Text style={{ color: colors.primary, fontWeight: "bold", fontSize: 14 }}>
+          📋 Salin Token
+        </Text>
+      </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={handleCopy}
-            style={{
-              backgroundColor: colors.primary,
-              padding: 12,
-              borderRadius: 8,
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>
-              📋 Salin Token
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 18 }}>
+        Uji kirim: buka https://expo.dev/notifications, tempel token, lalu isi
+        data JSON:{"\n"}
+        {'{"screen": "/quiz", "orderId": "ORD-771"}'}
+      </Text>
     </ScrollView>
   );
 }

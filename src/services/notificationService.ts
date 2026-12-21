@@ -122,6 +122,17 @@ export async function hapusSemuaNotifikasi() {
 export async function registerForPushNotificationsAsync(): Promise<
   string | null
 > {
+  if (
+    Platform.OS === "android" &&
+    Constants.executionEnvironment === "storeClient"
+  ) {
+    Alert.alert(
+      "Butuh Development Build",
+      "Expo Go Android (SDK 53+) tidak mendukung push token jarak jauh. Jalankan lewat Development Build (expo-dev-client).",
+    );
+    return null;
+  }
+
   if (Platform.OS === "web" || !Device.isDevice) {
     if (Platform.OS === "web") {
       window.alert("Gunakan perangkat fisik (HP) untuk mendapatkan Push Token.");

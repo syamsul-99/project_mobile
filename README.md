@@ -31,8 +31,11 @@ Aplikasi mobile (Expo SDK 58 / React Native 0.88) untuk latihan bahasa Inggris: 
 | `src/app/camera/index.tsx` | Scan teks: kamera/galeri → OCR + terjemah |
 | `src/app/chatbot/index.tsx` | Chatbot tutor AI + pemutar audio |
 | `src/app/notifications/index.tsx` | Notifikasi lokal: instan, tertunda, harian, batalkan/hapus |
-| `src/app/notifications/push.tsx` | Daftar & salin Expo push token |
+| `src/app/notifications/push.tsx` | Daftar, tampilkan, & salin Expo push token + petunjuk uji |
 | `src/services/notificationService.ts` | Handler, channel Android, jadwal, push token |
+| `app.json` | Konfigurasi Expo, package `com.umm.myapp`, `googleServicesFile`, EAS `projectId` |
+| `eas.json` | Konfigurasi profil EAS Build (`development` APK, `preview`, `production`) |
+| `google-services.json` | Konfigurasi Firebase client Android (`com.umm.myapp`) |
 | `src/app/dummy.tsx` | Halaman belajar dasar React Native + menu dummy |
 | `src/app/dummy/*.tsx` | Demo location, document picker, camera, sensor |
 | `supabase/schema.sql` | Tabel `chat_history`, `user_progress`, RLS, bucket `chat-audio` |
@@ -62,15 +65,15 @@ File scaffold bawaan template (`animated-icon`, `app-tabs`, `themed-text`, `expl
 
 ```bash
 npx expo install @expo/vector-icons @react-native-async-storage/async-storage @supabase/supabase-js expo-secure-store
-npx expo install expo-camera expo-document-picker expo-file-system expo-clipboard expo-audio expo-location expo-sensors expo-notifications
+npx expo install expo-camera expo-document-picker expo-file-system expo-clipboard expo-audio expo-location expo-sensors expo-notifications expo-dev-client
 ```
 
 `expo-secure-store`, `expo-camera`, `expo-audio`, dan native module lain butuh dev build / APK baru — tidak cukup reload Expo Go.
 
-Catatan notifikasi:
-- Plugin `expo-notifications` sudah terdaftar di `app.json`.
+Catatan notifikasi & Firebase (FCM v1):
+- Plugin `expo-notifications` dan `googleServicesFile: "./google-services.json"` sudah terdaftar di `app.json` (`android.package`: `com.umm.myapp`, `extra.eas.projectId`: `48a67266-186b-495d-ac10-2fbf9e1f8c84`).
 - Notifikasi lokal jalan di Android/iOS (di web listener dilewati).
-- Push token (remote push) tidak didukung di Expo Go SDK 53+; butuh perangkat fisik + dev build/APK.
+- Push token (remote push) tidak didukung di Expo Go SDK 53+; butuh perangkat fisik + Development Build (`expo-dev-client`) serta **FCM V1 Service Account Key** yang diunggah ke **EAS Credentials** untuk `com.umm.myapp` (file Admin SDK JSON tidak disertakan di repo).
 - Routing notifikasi diatur di `src/app/_layout.tsx` (`routeFromNotificationData`):
   `data.screen` → layar tujuan, lalu fallback `type === "study_reminder"` → `/quiz`,
   `type === "scheduled_reminder"` → `/notifications`, `orderId` → `/chatbot`, default `/`.
@@ -369,9 +372,16 @@ npm install
 npx expo start -c
 ```
 
+Untuk Development Build APK (uji Push Token & FCM):
+
+```bash
+eas build --profile development --platform android
+npx expo start --dev-client -c
+```
+
 `-c` perlu dipakai setelah mengubah `.env`, karena variabel `EXPO_PUBLIC_*` dibaca saat bundling.
 
-Untuk APK:
+Untuk APK preview:
 
 ```bash
 npx eas build -p android --profile preview

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "638931052210",
+    "project_id": "mobilecodelab6-d903e",
+    "storage_bucket": "mobilecodelab6-d903e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:638931052210:android:9d2d492f8caa4309d38bab",
+        "android_client_info": {
+          "package_name": "com.umm.mobilecodelab6"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEgqLNBQYgp8bwPH-l0pH6Q9eMm18WEN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:638931052210:android:af7ecaa56662643dd38bab",
+        "android_client_info": {
+          "package_name": "com.umm.myapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEgqLNBQYgp8bwPH-l0pH6Q9eMm18WEN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

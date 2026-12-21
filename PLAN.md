@@ -57,8 +57,10 @@ my-app/
 │  │  └─ ocr-translate/        # Deno: OpenRouter vision -> { translatedText }
 │  └─ .temp/                   # diabaikan git
 ├─ assets/                     # ikon, splash, gambar template
-├─ app.json                    # konfigurasi Expo + plugins (router, splash, secure-store, audio, camera, location, notifications)
-├─ package.json                # dependency + script
+├─ app.json                    # konfigurasi Expo, package com.umm.myapp, googleServicesFile, EAS projectId, plugins
+├─ eas.json                    # profil EAS Build (development APK, preview, production)
+├─ google-services.json        # konfigurasi Firebase client Android (com.umm.myapp)
+├─ package.json                # dependency (termasuk expo-dev-client, expo-notifications) + script
 ├─ tsconfig.json               # strict, paths @/* -> src/*
 ├─ DEMO_MODUL.md               # panduan demo modul (token persisten, SecureStore, loading)
 ├─ README.md                   # cara pakai + penjelasan kode per fitur
@@ -144,9 +146,9 @@ my-app/
   - `jadwalkanNotifikasiTertunda(detik)` → `TIME_INTERVAL`, data `{ type: "scheduled_reminder", screen: "/notifications" }`.
   - `scheduleDailyLunchReminder()` → `DAILY` jam 12:00, data `{ promoCode: "BELAJAR99", screen: "/quiz" }`.
   - `batalkanNotifikasi(id)`, `hapusSemuaNotifikasi()`.
-  - `registerForPushNotificationsAsync()` → cek device fisik, minta izin, `getExpoPushTokenAsync({ projectId })`.
+  - `registerForPushNotificationsAsync()` → tolak Expo Go Android (`storeClient`) dengan alert jelas, cek device fisik, minta izin, `getExpoPushTokenAsync({ projectId })` dari `extra.eas.projectId`.
 - `src/app/notifications/index.tsx`: tombol untuk semua aksi di atas + navigasi ke `/notifications/push`.
-- `src/app/notifications/push.tsx`: tampilkan & salin push token (`expo-clipboard`).
+- `src/app/notifications/push.tsx`: tampilkan box token, salin push token (`expo-clipboard`), dan petunjuk uji payload ke `https://expo.dev/notifications`.
 - `src/app/_layout.tsx`:
   - Listener `addNotificationReceivedListener` (log) dan `addNotificationResponseReceivedListener` (routing).
   - `routeFromNotificationData(data)`: prioritas `data.screen` (string diawali `/`), lalu
@@ -211,8 +213,9 @@ npx supabase functions deploy ocr-translate
 
 ```bash
 npm install
-npx expo start -c        # -c wajib setelah ubah .env
-npx tsc --noEmit         # cek tipe
+npx expo start -c            # -c wajib setelah ubah .env (Expo Go)
+npx expo start --dev-client -c # untuk Development Build APK (uji push token)
+npx tsc --noEmit             # cek tipe
 ```
 
 ## Batasan / Catatan
@@ -221,6 +224,6 @@ npx tsc --noEmit         # cek tipe
 - Progres kuis hanya tersimpan lokal di device (belum sinkron ke `user_progress`).
 - Fitur Listening dan Grammarly belum ada (`route: null`).
 - Push notification (remote) tidak didukung di Expo Go SDK 53+; notifikasi lokal tetap jalan.
-  Ambil push token butuh perangkat fisik + dev build/APK.
+  Ambil push token & uji FCM v1 butuh perangkat fisik + Development Build (`expo-dev-client` + `google-services.json` + FCM V1 Service Account Key di EAS Credentials).
 - Notifikasi hanya aktif di Android/iOS; di web listener dilewati.
 - Halaman `vocabulary/` sudah dihapus dan tidak ada di route saat ini.
