@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -12,6 +11,7 @@ import {
 import { useStyles, useTheme } from "../../../context/ThemeContext";
 import { lessons } from "../../../data/lessons";
 import { questions } from "../../../data/questions";
+import { supabase } from "../../../lib/supabase"; // IMPORT SUPABASE
 import { Question } from "../../../types";
 
 export default function LessonDetail() {
@@ -40,15 +40,26 @@ export default function LessonDetail() {
     setIsFinished(false);
   }, [id]);
 
-  // Simpan skor ke AsyncStorage saat kuis selesai
+  // Simpan skor ke Supabase saat kuis selesai
   useEffect(() => {
     const saveProgress = async () => {
       if (isFinished) {
         try {
-          await AsyncStorage.setItem(
-            `@score_lesson_${id}`,
-            correctCount.toString(),
-          );
+          // 1. Dapatkan user yang login
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (!user) return;
+
+          // 2. Simpan skor ke tabel user_progress
+          const { error } = await supabase.from("user_progress").insert({
+            user_id: user.id,
+            lesson_id: Number(id),
+            score: correctCount, // Menyimpan jumlah jawaban benar
+          });
+
+          if (error) throw error;
+          console.log("Skor berhasil disimpan ke Supabase!");
         } catch (error) {
           console.log("Gagal menyimpan skor:", error);
         }

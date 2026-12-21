@@ -95,8 +95,6 @@ export default function AuthScreen() {
     if (error) {
       setPesan({ tipe: "error", teks: error.message });
     } else {
-      // Auto-confirm aktif: signUp langsung membuat sesi.
-      // Logout lagi supaya user login manual seperti diminta.
       await supabase.auth.signOut();
       setMode("login");
       setPassword("");
@@ -148,7 +146,7 @@ export default function AuthScreen() {
           </Text>
         </View>
 
-        {/* TAMPILAN PESAN STATUS (ERROR / SUKSES) */}
+        {}
         {pesan && (
           <View
             style={{

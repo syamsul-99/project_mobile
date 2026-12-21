@@ -22,7 +22,6 @@ export default function HomeMenu() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
-  // Ambil data user yang sedang login saat halaman dibuka
   useEffect(() => {
     const getUser = async () => {
       const { data } = await supabase.auth.getUser();
@@ -33,9 +32,7 @@ export default function HomeMenu() {
     getUser();
   }, []);
 
-  // Fungsi Logout yang sudah diperbaiki untuk Web & HP
   const handleLogout = async () => {
-    // Fungsi internal untuk mengeksekusi logout
     const executeLogout = async () => {
       setIsLoggingOut(true);
       const { error } = await supabase.auth.signOut();
@@ -47,10 +44,8 @@ export default function HomeMenu() {
         }
         setIsLoggingOut(false);
       }
-      // Jika berhasil, Route Guard di _layout.tsx akan otomatis melempar ke halaman /auth
     };
 
-    // Jika berjalan di Web Browser
     if (Platform.OS === "web") {
       const confirmLogout = window.confirm(
         "Apakah kamu yakin ingin keluar dari aplikasi?",
@@ -58,9 +53,7 @@ export default function HomeMenu() {
       if (confirmLogout) {
         await executeLogout();
       }
-    }
-    // Jika berjalan di HP (Android/iOS)
-    else {
+    } else {
       Alert.alert(
         "Konfirmasi Logout",
         "Apakah kamu yakin ingin keluar dari aplikasi?",
@@ -79,10 +72,9 @@ export default function HomeMenu() {
   const menus = [
     { id: 1, title: "Quiz", icon: "game-controller", route: "/quiz" },
     { id: 2, title: "Translate", icon: "language", route: "/translate" },
-    { id: 3, title: "Camera", icon: "camera", route: null },
+    { id: 3, title: "Camera", icon: "camera", route: "/camera" },
     { id: 4, title: "Listening", icon: "headset", route: null },
-    { id: 5, title: "Grammarly", icon: "mic", route: null },
-    { id: 6, title: "Vocabulary", icon: "book", route: "/users" },
+    { id: 5, title: "Chatbot", icon: "chatbubbles", route: "/chatbot" }, // <--- DIUBAH JADI CHATBOT
   ];
 
   const handlePress = (route: string | null) => {
@@ -95,12 +87,10 @@ export default function HomeMenu() {
         alert("Fitur ini akan segera hadir!");
       }
     }
-  };
-
+  };  
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header dengan Info User & Tombol Logout */}
         <View
           style={{
             flexDirection: "row",
@@ -145,7 +135,6 @@ export default function HomeMenu() {
           Pilih fitur di bawah ini untuk mulai belajar.
         </Text>
 
-        {/* Grid Menu */}
         <View
           style={{
             flexDirection: "row",

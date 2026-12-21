@@ -11,11 +11,13 @@ import { supabase } from "../lib/supabase";
 type AuthContextType = {
   session: Session | null;
   isLoading: boolean;
+  userName: string;
 };
 
 const AuthContext = createContext<AuthContextType>({
   session: null,
   isLoading: true,
+  userName: "Pengguna",
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -42,9 +44,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, isLoading }}>
+    <AuthContext.Provider
+      value={{ session, isLoading, userName: getDisplayName(session) }}
+    >
       {children}
     </AuthContext.Provider>
+  );
+}
+
+// Username diambil dari metadata saat sign up, fallback ke bagian depan email.
+export function getDisplayName(session: Session | null): string {
+  const user = session?.user;
+  return (
+    (user?.user_metadata?.username as string | undefined)?.trim() ||
+    user?.email?.split("@")[0] ||
+    "Pengguna"
   );
 }
 

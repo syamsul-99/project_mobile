@@ -1,7 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-// Adapter untuk Web (menggunakan localStorage browser)
 const WebStorageAdapter = {
   getItem: async (key: string) => {
     if (typeof window !== "undefined") {
@@ -21,7 +20,6 @@ const WebStorageAdapter = {
   },
 };
 
-// Adapter untuk HP (Android/iOS menggunakan SecureStore)
 const NativeStorageAdapter = {
   getItem: (key: string) => SecureStore.getItemAsync(key),
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),

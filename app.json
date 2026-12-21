@@ -33,7 +33,20 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Aplikasi memakai kamera untuk memfoto teks yang akan diterjemahkan."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Aplikasi memakai lokasi untuk menampilkan posisi kamu saat ini."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

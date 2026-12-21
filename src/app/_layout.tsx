@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
-import { AuthProvider, useAuth } from "../context/AuthContext"; // IMPORT INI
+import { AuthProvider, useAuth } from "../context/AuthContext";
 import { ThemeProvider, useTheme } from "../context/ThemeContext";
 
 function ThemeToggleButton() {
@@ -22,7 +22,7 @@ function ThemeToggleButton() {
 
 function ThemedStack() {
   const { isDark, colors } = useTheme();
-  const { session, isLoading } = useAuth(); // AMBIL STATE AUTH
+  const { session, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -32,15 +32,12 @@ function ThemedStack() {
     const inAuthGroup = segments[0] === "auth";
 
     if (!session && !inAuthGroup) {
-      // Jika belum login dan bukan di halaman auth, tendang ke /auth
       router.replace("/auth");
     } else if (session && inAuthGroup) {
-      // Jika sudah login tapi masih di halaman auth, lempar ke home
       router.replace("/");
     }
   }, [session, isLoading, segments]);
 
-  // Tampilkan loading layar penuh saat memeriksa sesi
   if (isLoading) {
     return (
       <View
@@ -88,6 +85,12 @@ function ThemedStack() {
           name="translate"
           options={{ title: "Kamus Bahasa Inggris" }}
         />
+        {/* TAMBAHAN RUTE CHATBOT */}
+        <Stack.Screen
+          name="chatbot/index"
+          options={{ title: "Tutor AI (Chatbot)" }}
+        />
+        <Stack.Screen name="camera/index" options={{ title: "Scan Teks" }} />
       </Stack>
     </>
   );
@@ -97,8 +100,6 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        {" "}
-        {/* BUNGKUS DENGAN AUTH PROVIDER */}
         <ThemedStack />
       </AuthProvider>
     </ThemeProvider>

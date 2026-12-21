@@ -1,40 +1,52 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { SafeAreaView, ScrollView, Text } from "react-native";
 import { Header } from "../../components/Header";
 import { LessonCard } from "../../components/LessonCard";
 import { ProgressBar } from "../../components/ProgressBar";
+import { useAuth } from "../../context/AuthContext";
 import { useStyles, useTheme } from "../../context/ThemeContext";
 import { lessons as initialLessons } from "../../data/lessons";
+import { supabase } from "../../lib/supabase"; // IMPORT SUPABASE
 import { Lesson } from "../../types";
 
 export default function QuizScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
-  const userName = "Djody";
+  const { userName } = useAuth();
   const streakDays = 7;
 
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Baca skor dari AsyncStorage
+  // Ambil data skor dari Supabase berdasarkan user yang login
   useEffect(() => {
     const loadProgress = async () => {
       try {
-        const keys = await AsyncStorage.getAllKeys();
-        const scoreKeys = keys.filter((key) =>
-          key.startsWith("@score_lesson_"),
-        );
-        const scoreValues = await AsyncStorage.multiGet(scoreKeys);
+        // 1. Dapatkan ID user yang sedang login
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return;
 
+        // 2. Ambil semua data progress milik user ini dari Supabase
+        const { data: progressData, error } = await supabase
+          .from("user_progress")
+          .select("*")
+          .eq("user_id", user.id);
+
+        if (error) throw error;
+
+        // 3. Gabungkan dengan data lesson lokal
         const updatedLessons = initialLessons.map((lesson) => {
-          const savedScore = scoreValues.find(
-            ([key]) => key === `@score_lesson_${lesson.id}`,
+          // Cari apakah user punya skor di pelajaran ini
+          const savedProgress = progressData?.find(
+            (p) => p.lesson_id === lesson.id,
           );
+
+          // Jika ada, ubah completedWords jadi skor yang tersimpan
           return {
             ...lesson,
-            completedWords:
-              savedScore && savedScore[1] ? parseInt(savedScore[1]) : 0,
+            completedWords: savedProgress ? savedProgress.score : 0,
           };
         });
 

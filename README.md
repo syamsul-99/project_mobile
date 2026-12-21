@@ -1,56 +1,333 @@
-# Welcome to your Expo app 👋
+# My App — Belajar Bahasa Inggris
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, kuis per pelajaran, dan kamus terjemahan. Progres kuis disimpan per akun menggunakan Supabase Auth + AsyncStorage.
 
-## Get started
+## Fitur
 
-1. Install dependencies
+- Login & daftar akun (Supabase Auth)
+- Route guard: halaman lain hanya bisa diakses setelah login
+- Daftar pelajaran + progres per akun
+- Kuis pilihan ganda dengan skor 0–100
+- Kamus terjemahan EN ↔ ID
+- Tema terang/gelap
 
-   ```bash
-   npm install
-   ```
+## Struktur yang ditambahkan
 
-2. Start the app
+| File | Keterangan |
+| --- | --- |
+| `src/app/auth.tsx` | Layar login & daftar (email, username, password) |
+| `src/app/quiz/index.tsx` | Daftar pelajaran + progres akun |
+| `src/app/quiz/lesson/[id].tsx` | Soal kuis dan penyimpanan skor |
+| `src/app/translate/index.tsx` | Layar kamus terjemahan |
+| `src/components/Header.tsx` | Header sapaan + streak |
+| `src/components/LessonCard.tsx` | Kartu pelajaran |
+| `src/components/ProgressBar.tsx` | Bar progres total |
+| `src/components/Loading.tsx` | Indikator loading |
+| `src/context/AuthContext.tsx` | Provider sesi Supabase |
+| `src/context/ThemeContext.tsx` | Provider tema + `useStyles` |
+| `src/constants/theme.ts` | Palet warna light/dark |
+| `src/constants/styles.ts` | Style global (`createStyles`) |
+| `src/data/lessons.ts` | Data 4 pelajaran |
+| `src/data/questions.ts` | 40 soal (10 per pelajaran) |
+| `src/lib/supabase.ts` | Supabase client |
+| `src/services/storage.ts` | Adapter SecureStore/localStorage + kunci progres |
+| `src/services/dictionaryService.ts` | Request ke API terjemahan |
+| `src/types/index.ts` | Tipe `Lesson`, `Question`, dll. |
+| `src/utils/delay.ts` | Helper delay |
+| `.env` | URL + anon key Supabase |
 
-   ```bash
-   npx expo start
-   ```
+File scaffold bawaan template (`animated-icon`, `app-tabs`, `themed-text`, `explore.tsx`, dll.) dihapus karena tidak dipakai.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Dependency yang ditambahkan
 
 ```bash
-npm run reset-project
+npx expo install @expo/vector-icons @react-native-async-storage/async-storage @supabase/supabase-js expo-secure-store
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+`expo-secure-store` dan `@react-native-async-storage/async-storage` adalah native module, jadi butuh dev build / APK baru — tidak cukup reload Expo Go.
 
-### Other setup steps
+## Konfigurasi Supabase
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+`.env` di root project:
 
-## Learn more
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon-or-publishable-key>
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Ambil dari dashboard Supabase: **Project Settings → API Keys**. Di project ini `mailer_autoconfirm` aktif, sehingga akun baru langsung bisa login tanpa verifikasi email.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Kode yang ditambahkan / diubah
 
-## Join the community
+### 1. Tipe data (`src/types/index.ts`)
 
-Join our community of developers creating universal apps.
+Ditambahkan karena `lessons.ts`, `questions.ts`, dan komponen memakainya:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```ts
+export interface Lesson {
+  id: number;
+  title: string;
+  englishTitle: string;
+  description: string;
+  level: "beginner" | "intermediate" | "advanced";
+  totalWords: number;
+  completedWords: number;
+  icon: string;
+}
+
+export interface Question {
+  id: number;
+  lessonId: number;
+  question: string;
+  options: string[];
+  correctAnswer: string;
+}
+```
+
+### 2. Supabase client (`src/lib/supabase.ts`)
+
+Sebelumnya URL dan key di-hardcode. Sekarang dibaca dari `.env`:
+
+```ts
+import { createClient } from "@supabase/supabase-js";
+import { ExpoSecureStoreAdapter } from "../services/storage";
+
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    storage: ExpoSecureStoreAdapter,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
+```
+
+### 3. Storage lintas platform + kunci progres (`src/services/storage.ts`)
+
+```ts
+const WebStorageAdapter = {
+  getItem: async (key: string) =>
+    typeof window !== "undefined" ? localStorage.getItem(key) : null,
+  setItem: async (key: string, value: string) => {
+    if (typeof window !== "undefined") localStorage.setItem(key, value);
+  },
+  removeItem: async (key: string) => {
+    if (typeof window !== "undefined") localStorage.removeItem(key);
+  },
+};
+
+const NativeStorageAdapter = {
+  getItem: (key: string) => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+};
+
+export const ExpoSecureStoreAdapter =
+  Platform.OS === "web" ? WebStorageAdapter : NativeStorageAdapter;
+
+// Kunci progres per akun, supaya akun berbeda tidak saling menimpa
+export const progressKey = (userId: string, lessonId: number | string) =>
+  `@score_${userId}_lesson_${lessonId}`;
+```
+
+### 4. Auth context (`src/context/AuthContext.tsx`)
+
+Menyimpan sesi dan mendengarkan perubahan login/logout:
+
+```tsx
+useEffect(() => {
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    setSession(session);
+    setIsLoading(false);
+  });
+
+  const { data: authListener } = supabase.auth.onAuthStateChange(
+    (_event, session) => setSession(session),
+  );
+
+  return () => authListener.subscription.unsubscribe();
+}, []);
+```
+
+### 5. Route guard (`src/app/_layout.tsx`)
+
+Belum login → dilempar ke `/auth`; sudah login tapi masih di `/auth` → dilempar ke `/`:
+
+```tsx
+useEffect(() => {
+  if (isLoading) return;
+  const inAuthGroup = segments[0] === "auth";
+
+  if (!session && !inAuthGroup) {
+    router.replace("/auth");
+  } else if (session && inAuthGroup) {
+    router.replace("/");
+  }
+}, [session, isLoading, segments]);
+```
+
+### 6. Layar login & daftar (`src/app/auth.tsx`)
+
+Satu layar dengan dua mode. Mode daftar menampilkan field **Username** tambahan:
+
+```tsx
+type Mode = "login" | "signup";
+const [mode, setMode] = useState<Mode>("login");
+```
+
+Daftar akun — `username` disimpan ke `user_metadata`, lalu logout otomatis agar user login manual:
+
+```tsx
+const { error } = await supabase.auth.signUp({
+  email: email.trim(),
+  password,
+  options: { data: { username: username.trim() } },
+});
+
+if (!error) {
+  // Auto-confirm aktif: signUp langsung membuat sesi.
+  // Logout lagi supaya user login manual.
+  await supabase.auth.signOut();
+  setMode("login");
+  setPassword("");
+  setUsername("");
+  setPesan({ tipe: "sukses", teks: "Akun berhasil dibuat. Silakan login." });
+}
+```
+
+Login:
+
+```tsx
+const { error } = await supabase.auth.signInWithPassword({
+  email: email.trim(),
+  password,
+});
+
+if (!error) router.replace("/");
+```
+
+### 7. Progres per akun — daftar pelajaran (`src/app/quiz/index.tsx`)
+
+Sebelumnya key global `@score_lesson_<id>`, sehingga semua akun berbagi progres. Sekarang memakai `userId` dari sesi:
+
+```tsx
+const { session } = useAuth();
+const userId = session?.user.id;
+
+const userName =
+  (session?.user.user_metadata?.username as string | undefined) ??
+  session?.user.email?.split("@")[0] ??
+  "Pengguna";
+
+useEffect(() => {
+  const loadProgress = async () => {
+    if (!userId) {
+      setIsLoading(false);
+      return;
+    }
+    const prefix = `@score_${userId}_lesson_`;
+    const keys = await AsyncStorage.getAllKeys();
+    const scoreValues = await AsyncStorage.multiGet(
+      keys.filter((key) => key.startsWith(prefix)),
+    );
+
+    setLessons(
+      initialLessons.map((lesson) => {
+        const savedScore = scoreValues.find(
+          ([key]) => key === progressKey(userId, lesson.id),
+        );
+        return {
+          ...lesson,
+          completedWords: savedScore?.[1] ? parseInt(savedScore[1]) : 0,
+        };
+      }),
+    );
+    setIsLoading(false);
+  };
+
+  loadProgress();
+}, [userId]);
+```
+
+### 8. Progres per akun — simpan skor (`src/app/quiz/lesson/[id].tsx`)
+
+```tsx
+const { session } = useAuth();
+const userId = session?.user.id;
+
+useEffect(() => {
+  const saveProgress = async () => {
+    if (isFinished && userId) {
+      await AsyncStorage.setItem(
+        progressKey(userId, id as string),
+        correctCount.toString(),
+      );
+    }
+  };
+  saveProgress();
+}, [isFinished, correctCount, id, userId]);
+```
+
+### 9. Tema (`src/context/ThemeContext.tsx`)
+
+```tsx
+const isDark = (override ?? systemScheme) === "dark";
+
+const value = useMemo(
+  () => ({
+    isDark,
+    colors: isDark ? darkColors : lightColors,
+    toggleTheme,
+  }),
+  [isDark, toggleTheme],
+);
+
+export function useStyles() {
+  const { colors } = useTheme();
+  return useMemo(() => createStyles(colors), [colors]);
+}
+```
+
+### 10. Terjemahan (`src/app/translate/index.tsx`)
+
+```tsx
+const [sourceLang, setSourceLang] = useState<"en" | "id">("en");
+const [targetLang, setTargetLang] = useState<"id" | "en">("id");
+
+const handleTranslate = async () => {
+  if (!inputText.trim()) return;
+  setIsLoading(true);
+  try {
+    setResultText(await translateAsync(inputText, sourceLang, targetLang));
+  } catch (error: any) {
+    setErrorMsg(error.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
+```
+
+## Menjalankan
+
+```bash
+npm install
+npx expo start -c
+```
+
+`-c` perlu dipakai setelah mengubah `.env`, karena variabel `EXPO_PUBLIC_*` dibaca saat bundling.
+
+Untuk APK:
+
+```bash
+npx eas build -p android --profile preview
+```
+
+## Catatan progres
+
+- Progres disimpan lokal di device: `@score_<user-id>_lesson_<lesson-id>`.
+- Akun berbeda tidak saling menimpa; akun baru mulai dari 0.
+- Data lama dengan key `@score_lesson_<id>` (sebelum perubahan) tidak dimigrasi dan diabaikan.
+- Progres hanya tersimpan di HP yang dipakai; login di HP lain belum membawa progres.
