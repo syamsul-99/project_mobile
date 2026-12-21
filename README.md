@@ -1,6 +1,8 @@
 # My App — Belajar Bahasa Inggris
 
-Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, kuis per pelajaran, dan kamus terjemahan. Progres kuis disimpan per akun menggunakan Supabase Auth + AsyncStorage.
+Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, kuis per pelajaran, kamus terjemahan, scan & terjemah teks dari foto, dan chatbot tutor AI bersuara. Progres kuis disimpan per akun menggunakan Supabase Auth + AsyncStorage.
+
+> Peta struktur kode lengkap untuk dibaca orang lain / AI ada di [`PLAN.md`](./PLAN.md).
 
 ## Fitur
 
@@ -9,6 +11,9 @@ Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, 
 - Daftar pelajaran + progres per akun
 - Kuis pilihan ganda dengan skor 0–100
 - Kamus terjemahan EN ↔ ID
+- Scan & translate: foto dari kamera/galeri → OCR + terjemah (Supabase Edge Function)
+- Chatbot Tutor AI + balasan suara (OpenRouter + Fish Audio via Edge Function)
+- Halaman dummy Modul 5: location, document picker, camera, accelerometer
 - Tema terang/gelap
 
 ## Struktur yang ditambahkan
@@ -16,9 +21,18 @@ Aplikasi mobile (Expo / React Native) untuk latihan bahasa Inggris: login akun, 
 | File | Keterangan |
 | --- | --- |
 | `src/app/auth.tsx` | Layar login & daftar (email, username, password) |
+| `src/app/index.tsx` | Home: grid menu fitur, info user, logout |
 | `src/app/quiz/index.tsx` | Daftar pelajaran + progres akun |
 | `src/app/quiz/lesson/[id].tsx` | Soal kuis dan penyimpanan skor |
 | `src/app/translate/index.tsx` | Layar kamus terjemahan |
+| `src/app/camera/index.tsx` | Scan teks: kamera/galeri → OCR + terjemah |
+| `src/app/chatbot/index.tsx` | Chatbot tutor AI + pemutar audio |
+| `src/app/dummy.tsx` | Halaman belajar dasar React Native + menu dummy |
+| `src/app/dummy/*.tsx` | Demo location, document picker, camera, sensor |
+| `supabase/schema.sql` | Tabel `chat_history`, `user_progress`, RLS, bucket `chat-audio` |
+| `supabase/functions/bright-function/index.ts` | Edge Function chat AI + TTS |
+| `supabase/functions/ocr-translate/index.ts` | Edge Function OCR + terjemah gambar |
+| `PLAN.md` | Peta struktur kode dan alur fitur |
 | `src/components/Header.tsx` | Header sapaan + streak |
 | `src/components/LessonCard.tsx` | Kartu pelajaran |
 | `src/components/ProgressBar.tsx` | Bar progres total |
@@ -42,9 +56,10 @@ File scaffold bawaan template (`animated-icon`, `app-tabs`, `themed-text`, `expl
 
 ```bash
 npx expo install @expo/vector-icons @react-native-async-storage/async-storage @supabase/supabase-js expo-secure-store
+npx expo install expo-camera expo-document-picker expo-file-system expo-clipboard expo-audio expo-location expo-sensors expo-notifications
 ```
 
-`expo-secure-store` dan `@react-native-async-storage/async-storage` adalah native module, jadi butuh dev build / APK baru — tidak cukup reload Expo Go.
+`expo-secure-store`, `expo-camera`, `expo-audio`, dan native module lain butuh dev build / APK baru — tidak cukup reload Expo Go.
 
 ## Konfigurasi Supabase
 
@@ -56,6 +71,29 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon-or-publishable-key>
 ```
 
 Ambil dari dashboard Supabase: **Project Settings → API Keys**. Di project ini `mailer_autoconfirm` aktif, sehingga akun baru langsung bisa login tanpa verifikasi email.
+
+### Tabel, Storage, dan Edge Functions
+
+1. Jalankan `supabase/schema.sql` di **Supabase Dashboard → SQL Editor** (idempotent, aman diulang).
+   File ini membuat tabel `chat_history` dan `user_progress` beserta RLS, grant untuk role
+   `authenticated`, dan bucket publik `chat-audio`.
+2. Set secret Edge Function:
+
+```bash
+npx supabase secrets set OPENROUTER_API_KEY=... FISH_AUDIO_API_KEY=... FISH_AUDIO_MODEL_ID=...
+```
+
+3. Deploy fungsi:
+
+```bash
+npx supabase functions deploy bright-function
+npx supabase functions deploy ocr-translate
+```
+
+| Fungsi | Input | Output | Dipakai oleh |
+| --- | --- | --- | --- |
+| `ocr-translate` | `{ imageBase64, targetLang }` | `{ translatedText }` | `src/app/camera/index.tsx` |
+| `bright-function` | `{ messages }` | `{ reply, audio }` | `src/app/chatbot/index.tsx` |
 
 ## Kode yang ditambahkan / diubah
 
