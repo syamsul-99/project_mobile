@@ -5,13 +5,45 @@ import { Alert, Platform } from "react-native";
 import { ExpoSecureStoreAdapter } from "./storage";
 
 export const MAX_DAILY_REMINDERS = 3;
+export const STUDY_REMINDER_CHANNEL_ID = "study-reminder";
 const REMINDERS_STORAGE_KEY = "daily_study_reminders_v1";
+
+export type ReminderTargetScreen =
+  | "/"
+  | "/quiz"
+  | "/vocabulary"
+  | "/chatbot"
+  | "/translate"
+  | "/camera"
+  | "/pictures";
+
+export const REMINDER_DESTINATIONS: {
+  route: ReminderTargetScreen;
+  label: string;
+  icon: string;
+}[] = [
+  { route: "/quiz", label: "Quiz", icon: "game-controller-outline" },
+  { route: "/vocabulary", label: "Vocabulary", icon: "book-outline" },
+  { route: "/chatbot", label: "Chatbot", icon: "chatbubbles-outline" },
+  { route: "/translate", label: "Translate", icon: "language-outline" },
+  { route: "/camera", label: "Camera", icon: "camera-outline" },
+  { route: "/pictures", label: "Gambar", icon: "images-outline" },
+  { route: "/", label: "Beranda", icon: "home-outline" },
+];
+
+export function getReminderDestinationLabel(route?: string): string {
+  return (
+    REMINDER_DESTINATIONS.find((item) => item.route === route)?.label ??
+    "Beranda"
+  );
+}
 
 export type DailyReminderSchedule = {
   id: string;
   hour: number;
   minute: number;
   label: string;
+  targetScreen?: ReminderTargetScreen;
   enabled: boolean;
   notificationId?: string | null;
 };
@@ -79,18 +111,22 @@ export async function scheduleDailyReminder(
 
   await setupAndroidChannel();
 
+  const targetScreen: ReminderTargetScreen = reminder.targetScreen ?? "/";
+
   const notificationId = await Notifications.scheduleNotificationAsync({
     content: {
       title: "Waktunya Belajar! 📚",
       body: reminder.label || "Ayo luangkan waktu sebentar untuk belajar hari ini.",
       sound: true,
-      data: { type: "study_reminder", screen: "/" },
+      data: { type: "study_reminder", screen: targetScreen },
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: reminder.hour,
       minute: reminder.minute,
-      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
+      ...(Platform.OS === "android"
+        ? { channelId: STUDY_REMINDER_CHANNEL_ID }
+        : {}),
     },
   });
 
@@ -125,7 +161,7 @@ export async function setupAndroidChannel() {
   if (Platform.OS !== "android") return;
 
   try {
-    await Notifications.setNotificationChannelAsync("study-reminder", {
+    await Notifications.setNotificationChannelAsync(STUDY_REMINDER_CHANNEL_ID, {
       name: "Pengingat Belajar",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
@@ -145,7 +181,10 @@ export async function kirimNotifikasiInstan() {
       sound: true,
       data: { type: "study_reminder" },
     },
-    trigger: Platform.OS === "android" ? { channelId: "study-reminder" } : null,
+    trigger:
+      Platform.OS === "android"
+        ? { channelId: STUDY_REMINDER_CHANNEL_ID }
+        : null,
   });
 }
 
@@ -163,7 +202,9 @@ export async function jadwalkanNotifikasiTertunda(
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds: detik,
-      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
+      ...(Platform.OS === "android"
+        ? { channelId: STUDY_REMINDER_CHANNEL_ID }
+        : {}),
     },
   });
   return id;
@@ -182,7 +223,9 @@ export async function scheduleDailyLunchReminder() {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: 12,
       minute: 0,
-      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
+      ...(Platform.OS === "android"
+        ? { channelId: STUDY_REMINDER_CHANNEL_ID }
+        : {}),
     },
   });
 }

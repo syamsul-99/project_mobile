@@ -49,6 +49,22 @@ function ThemedStack() {
       router.push("/quiz");
       return;
     }
+    if (data.screen === "/vocabulary" || data.screen === "vocabulary") {
+      router.push("/vocabulary");
+      return;
+    }
+    if (data.screen === "/translate" || data.screen === "translate") {
+      router.push("/translate");
+      return;
+    }
+    if (data.screen === "/camera" || data.screen === "camera") {
+      router.push("/camera");
+      return;
+    }
+    if (data.screen === "/pictures" || data.screen === "pictures") {
+      router.push("/pictures");
+      return;
+    }
     if (data.screen === "/chatbot" || data.screen === "chatbot") {
       router.push("/chatbot");
       return;

@@ -17,8 +17,11 @@ import {
   cancelDailyReminder,
   DailyReminderSchedule,
   formatReminderTime,
+  getReminderDestinationLabel,
   loadDailyReminders,
   MAX_DAILY_REMINDERS,
+  REMINDER_DESTINATIONS,
+  ReminderTargetScreen,
   saveDailyReminders,
   scheduleDailyReminder,
 } from "../../services/notificationService";
@@ -45,6 +48,8 @@ export default function NotificationScheduleScreen() {
 
   const [selectedHour, setSelectedHour] = useState(19);
   const [selectedMinute, setSelectedMinute] = useState(0);
+  const [selectedTarget, setSelectedTarget] =
+    useState<ReminderTargetScreen>("/quiz");
   const [label, setLabel] = useState("Waktunya latihan bahasa hari ini!");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -93,6 +98,7 @@ export default function NotificationScheduleScreen() {
         hour: selectedHour,
         minute: selectedMinute,
         label: label.trim() || "Waktunya belajar bahasa hari ini!",
+        targetScreen: selectedTarget,
         enabled: true,
         notificationId: null,
       };
@@ -109,7 +115,7 @@ export default function NotificationScheduleScreen() {
 
       setFeedback({
         tipe: "sukses",
-        teks: `Pengingat harian disetel pukul ${formatReminderTime(selectedHour, selectedMinute)}.`,
+        teks: `Pengingat harian disetel pukul ${formatReminderTime(selectedHour, selectedMinute)} → ${getReminderDestinationLabel(selectedTarget)}.`,
       });
     } catch (error: any) {
       setFeedback({
@@ -494,6 +500,63 @@ export default function NotificationScheduleScreen() {
             })}
           </View>
 
+          {/* Pilih Tujuan Saat Notifikasi Diketuk */}
+          <Text
+            style={{
+              fontSize: 13,
+              fontWeight: "600",
+              color: colors.text,
+              marginBottom: 8,
+            }}
+          >
+            Tujuan saat notifikasi diketuk
+          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 14,
+            }}
+          >
+            {REMINDER_DESTINATIONS.map((dest) => {
+              const active = selectedTarget === dest.route;
+              return (
+                <TouchableOpacity
+                  key={dest.route}
+                  disabled={isMaxReached}
+                  onPress={() => setSelectedTarget(dest.route)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    backgroundColor: active ? colors.primary : colors.iconBg,
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <Ionicons
+                    name={dest.icon as keyof typeof Ionicons.glyphMap}
+                    size={15}
+                    color={active ? colors.primaryText : colors.text}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: active ? colors.primaryText : colors.text,
+                    }}
+                  >
+                    {dest.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           {/* Input Label */}
           <TextInput
             value={label}
@@ -619,7 +682,8 @@ export default function NotificationScheduleScreen() {
                     marginTop: 4,
                   }}
                 >
-                  {item.enabled ? "Aktif setiap hari" : "Nonaktif"}
+                  {item.enabled ? "Aktif setiap hari" : "Nonaktif"} · Buka{" "}
+                  {getReminderDestinationLabel(item.targetScreen)}
                 </Text>
               </View>
 
