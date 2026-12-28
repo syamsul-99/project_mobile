@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Platform, TouchableOpacity, View } from "react-native";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { ThemeProvider, useTheme } from "../context/ThemeContext";
 
@@ -94,6 +94,8 @@ function ThemedStack() {
 
   // 2. Listener Notifikasi & Routing
   useEffect(() => {
+    if (Platform.OS === "web") return;
+
     Notifications.getLastNotificationResponseAsync()
       .then((response) => {
         if (!response) return;
@@ -180,7 +182,7 @@ function ThemedStack() {
           options={{ title: "Detail Pelajaran" }}
         />
         <Stack.Screen
-          name="translate"
+          name="translate/index"
           options={{ title: "Kamus Bahasa Inggris" }}
         />
         <Stack.Screen
@@ -201,8 +203,8 @@ function ThemedStack() {
           options={{ title: "Vocabulary" }}
         />
         <Stack.Screen
-          name="music/index"
-          options={{ title: "Music Breakdown" }}
+          name="pictures/index"
+          options={{ title: "Belajar Gambar" }}
         />
         <Stack.Screen
           name="profile/index"

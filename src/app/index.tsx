@@ -98,7 +98,7 @@ export default function HomeMenu() {
     { id: 1, title: "Quiz", icon: "game-controller", route: "/quiz" },
     { id: 2, title: "Translate", icon: "language", route: "/translate" },
     { id: 3, title: "Camera", icon: "camera", route: "/camera" },
-    { id: 4, title: "Music", icon: "musical-notes", route: "/music" },
+    { id: 4, title: "Gambar", icon: "images", route: "/pictures" },
     { id: 5, title: "Chatbot", icon: "chatbubbles", route: "/chatbot" },
     { id: 6, title: "Vocabulary", icon: "book", route: "/vocabulary" },
   ];

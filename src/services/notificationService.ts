@@ -90,6 +90,7 @@ export async function scheduleDailyReminder(
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: reminder.hour,
       minute: reminder.minute,
+      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
     },
   });
 
@@ -109,14 +110,16 @@ export async function cancelDailyReminder(
   }
 }
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+if (Platform.OS !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 export async function setupAndroidChannel() {
   if (Platform.OS !== "android") return;
@@ -142,7 +145,7 @@ export async function kirimNotifikasiInstan() {
       sound: true,
       data: { type: "study_reminder" },
     },
-    trigger: null,
+    trigger: Platform.OS === "android" ? { channelId: "study-reminder" } : null,
   });
 }
 
@@ -160,6 +163,7 @@ export async function jadwalkanNotifikasiTertunda(
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds: detik,
+      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
     },
   });
   return id;
@@ -178,6 +182,7 @@ export async function scheduleDailyLunchReminder() {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: 12,
       minute: 0,
+      ...(Platform.OS === "android" ? { channelId: "study-reminder" } : {}),
     },
   });
 }

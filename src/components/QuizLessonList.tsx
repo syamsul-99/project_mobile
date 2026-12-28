@@ -43,7 +43,8 @@ export function QuizLessonList({ language }: { language: "en" | "ja" }) {
         const { data: progressData, error } = await supabase
           .from("user_progress")
           .select("*")
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
 

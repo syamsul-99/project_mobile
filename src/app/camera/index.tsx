@@ -37,7 +37,11 @@ export default function CameraScreen() {
       if (data) {
         setImageUri(data.uri);
         setIsCameraActive(false);
-        processImage(data.base64!, "image/jpeg");
+        if (data.base64) {
+          processImage(data.base64, "image/jpeg");
+        } else {
+          Alert.alert("Gagal Mengambil Gambar", "Data gambar tidak tersedia.");
+        }
       }
     }
   };
