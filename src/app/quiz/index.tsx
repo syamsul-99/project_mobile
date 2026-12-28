@@ -1,100 +1,134 @@
-import { useEffect, useState } from "react";
-import { SafeAreaView, ScrollView, Text } from "react-native";
-import { Header } from "../../components/Header";
-import { LessonCard } from "../../components/LessonCard";
-import { ProgressBar } from "../../components/ProgressBar";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import {
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useStyles, useTheme } from "../../context/ThemeContext";
-import { lessons as initialLessons } from "../../data/lessons";
-import { supabase } from "../../lib/supabase"; // IMPORT SUPABASE
-import { Lesson } from "../../types";
 
-export default function QuizScreen() {
+export default function QuizLanguageSelectorScreen() {
+  const router = useRouter();
   const styles = useStyles();
   const { colors } = useTheme();
-  const userName = "Djody"; // Bisa diganti ambil dari profil nanti
-  const streakDays = 7;
-
-  const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  // Ambil data skor dari Supabase berdasarkan user yang login
-  useEffect(() => {
-    const loadProgress = async () => {
-      try {
-        // 1. Dapatkan ID user yang sedang login
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-
-        // 2. Ambil semua data progress milik user ini dari Supabase
-        const { data: progressData, error } = await supabase
-          .from("user_progress")
-          .select("*")
-          .eq("user_id", user.id);
-
-        if (error) throw error;
-
-        // 3. Gabungkan dengan data lesson lokal
-        const updatedLessons = initialLessons.map((lesson) => {
-          // Cari apakah user punya skor di pelajaran ini
-          const savedProgress = progressData?.find(
-            (p) => p.lesson_id === lesson.id,
-          );
-
-          // Jika ada, ubah completedWords jadi skor yang tersimpan
-          return {
-            ...lesson,
-            completedWords: savedProgress ? savedProgress.score : 0,
-          };
-        });
-
-        setLessons(updatedLessons);
-      } catch (error) {
-        console.log("Gagal memuat progres:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadProgress();
-  }, []);
-
-  const totalWords = lessons.reduce((sum, l) => sum + l.totalWords, 0);
-  const completedWords = lessons.reduce((sum, l) => sum + l.completedWords, 0);
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Header userName={userName} streakDays={streakDays} />
-        <ProgressBar completed={completedWords} total={totalWords} />
-
-        <Text
-          style={{
-            fontSize: 18,
-            fontWeight: "bold",
-            marginBottom: 12,
-            color: colors.text,
-          }}
-        >
-          📚 Pilih Pelajaran
+        <Text style={[styles.headerTitle, { marginBottom: 6 }]}>
+          Pilih Bahasa Quiz
+        </Text>
+        <Text style={[styles.headerSubtitle, { marginBottom: 24 }]}>
+          Pilih bahasa yang ingin kamu latih sekarang.
         </Text>
 
-        {isLoading ? (
-          <Text
+        {/* Card: Quiz Bahasa Inggris */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => router.push("/quiz/en" as any)}
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            padding: 22,
+            marginBottom: 16,
+            borderWidth: 1.5,
+            borderColor: colors.border,
+            flexDirection: "row",
+            alignItems: "center",
+          }}
+        >
+          <View
             style={{
-              textAlign: "center",
-              color: colors.textMuted,
-              marginTop: 20,
+              width: 62,
+              height: 62,
+              borderRadius: 31,
+              backgroundColor: colors.iconBg,
+              justifyContent: "center",
+              alignItems: "center",
+              marginRight: 16,
             }}
           >
-            Memuat pelajaran...
-          </Text>
-        ) : (
-          lessons.map((lesson) => (
-            <LessonCard key={lesson.id} lesson={lesson} />
-          ))
-        )}
+            <Text style={{ fontSize: 30 }}>🇬🇧</Text>
+          </View>
+
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                fontSize: 20,
+                fontWeight: "bold",
+                color: colors.text,
+              }}
+            >
+              Quiz Bahasa Inggris
+            </Text>
+            <Text
+              style={{
+                fontSize: 13,
+                color: colors.textMuted,
+                marginTop: 4,
+              }}
+            >
+              Sapaan, angka, warna, keluarga & percakapan (4 pelajaran • 40 soal)
+            </Text>
+          </View>
+
+          <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+        </TouchableOpacity>
+
+        {/* Card: Quiz Bahasa Jepang */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => router.push("/quiz/ja" as any)}
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            padding: 22,
+            marginBottom: 16,
+            borderWidth: 1.5,
+            borderColor: colors.border,
+            flexDirection: "row",
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              width: 62,
+              height: 62,
+              borderRadius: 31,
+              backgroundColor: colors.iconBg,
+              justifyContent: "center",
+              alignItems: "center",
+              marginRight: 16,
+            }}
+          >
+            <Text style={{ fontSize: 30 }}>🇯🇵</Text>
+          </View>
+
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                fontSize: 20,
+                fontWeight: "bold",
+                color: colors.text,
+              }}
+            >
+              Quiz Bahasa Jepang
+            </Text>
+            <Text
+              style={{
+                fontSize: 13,
+                color: colors.textMuted,
+                marginTop: 4,
+              }}
+            >
+              Aisatsu, suuji, iro, kazoku & kaiwa (4 pelajaran • 40 soal)
+            </Text>
+          </View>
+
+          <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

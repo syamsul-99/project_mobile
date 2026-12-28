@@ -1,4 +1,3 @@
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -36,7 +35,7 @@ export default function ChatbotScreen() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
-  const playerRef = useRef<AudioPlayer | null>(null);
+  const playerRef = useRef<any>(null);
   const flatListRef = useRef<FlatList>(null);
 
   // 1. Muat Riwayat Chat
@@ -134,6 +133,10 @@ export default function ChatbotScreen() {
           playerRef.current.release();
         } catch (e) {}
         playerRef.current = null;
+      }
+      const { createAudioPlayer } = require("expo-audio");
+      if (typeof createAudioPlayer !== "function") {
+        throw new Error("expo-audio belum tersedia pada aplikasi native saat ini");
       }
       const player = createAudioPlayer({ uri: audioUri });
       playerRef.current = player;

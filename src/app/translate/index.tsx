@@ -1,7 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
+  SafeAreaView,
   ScrollView,
   Text,
   TextInput,
@@ -9,7 +12,36 @@ import {
   View,
 } from "react-native";
 import { useStyles, useTheme } from "../../context/ThemeContext";
-import { translateAsync } from "../../services/dictionaryService";
+import {
+  translateAsync,
+  TranslateLang,
+} from "../../services/dictionaryService";
+
+const LANGUAGES: {
+  code: TranslateLang;
+  label: string;
+  flag: string;
+  placeholder: string;
+}[] = [
+  {
+    code: "ja",
+    label: "Jepang",
+    flag: "🇯🇵",
+    placeholder: "日本語で入力してください...",
+  },
+  {
+    code: "en",
+    label: "Inggris",
+    flag: "🇬🇧",
+    placeholder: "Type in English...",
+  },
+  {
+    code: "id",
+    label: "Indonesia",
+    flag: "🇮🇩",
+    placeholder: "Ketik dalam Bahasa Indonesia...",
+  },
+];
 
 export default function TranslateScreen() {
   const styles = useStyles();
@@ -20,19 +52,48 @@ export default function TranslateScreen() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [sourceLang, setSourceLang] = useState<"en" | "id">("en");
-  const [targetLang, setTargetLang] = useState<"id" | "en">("id");
+  const [sourceLang, setSourceLang] = useState<TranslateLang>("en");
+  const [targetLang, setTargetLang] = useState<TranslateLang>("id");
+
+  const activeSource =
+    LANGUAGES.find((l) => l.code === sourceLang) ?? LANGUAGES[1];
+  const activeTarget =
+    LANGUAGES.find((l) => l.code === targetLang) ?? LANGUAGES[2];
+
+  const handleSelectSource = (code: TranslateLang) => {
+    if (code === targetLang) {
+      setTargetLang(sourceLang);
+    }
+    setSourceLang(code);
+    setResultText(null);
+    setErrorMsg(null);
+  };
+
+  const handleSelectTarget = (code: TranslateLang) => {
+    if (code === sourceLang) {
+      setSourceLang(targetLang);
+    }
+    setTargetLang(code);
+    setResultText(null);
+    setErrorMsg(null);
+  };
 
   const swapLanguages = () => {
     setSourceLang(targetLang);
     setTargetLang(sourceLang);
-    setInputText(resultText || "");
+    setInputText(resultText ? resultText.split("\n")[0] : "");
     setResultText(null);
+    setErrorMsg(null);
   };
 
   const handleTranslate = async () => {
     if (!inputText.trim()) {
-      Alert.alert("Peringatan", "Silakan ketik teks terlebih dahulu.");
+      const msg = "Silakan ketik teks terlebih dahulu.";
+      if (Platform.OS === "web") {
+        setErrorMsg(msg);
+      } else {
+        Alert.alert("Peringatan", msg);
+      }
       return;
     }
 
@@ -48,50 +109,162 @@ export default function TranslateScreen() {
       );
       setResultText(translated);
     } catch (error: any) {
-      setErrorMsg(error.message);
+      setErrorMsg(error?.message || "Gagal menerjemahkan teks.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {}
+        {/* Header Ringkas */}
+        <Text style={[styles.headerTitle, { marginBottom: 4 }]}>
+          Translate
+        </Text>
+        <Text style={[styles.headerSubtitle, { marginBottom: 16 }]}>
+          Jepang • Inggris • Indonesia (OpenRouter AI)
+        </Text>
+
+        {/* Pemilih Bahasa Asal & Tujuan */}
         <View
           style={{
-            flexDirection: "row",
-            justifyContent: "center",
-            alignItems: "center",
-            marginBottom: 20,
+            backgroundColor: colors.surface,
+            borderRadius: 16,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            marginBottom: 16,
           }}
         >
           <Text
-            style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}
-          >
-            {sourceLang === "en" ? "English" : "Indonesia"}
-          </Text>
-
-          <TouchableOpacity
-            onPress={swapLanguages}
             style={{
-              marginHorizontal: 20,
-              backgroundColor: colors.iconBg,
-              padding: 10,
-              borderRadius: 50,
+              fontSize: 12,
+              fontWeight: "700",
+              color: colors.textMuted,
+              marginBottom: 8,
             }}
           >
-            <Text style={{ fontSize: 20 }}>🔄</Text>
-          </TouchableOpacity>
+            DARI BAHASA
+          </Text>
+          <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+            {LANGUAGES.map((lang) => {
+              const selected = sourceLang === lang.code;
+              return (
+                <TouchableOpacity
+                  key={`src-${lang.code}`}
+                  onPress={() => handleSelectSource(lang.code)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    backgroundColor: selected
+                      ? colors.primary
+                      : colors.iconBg,
+                    borderWidth: 1,
+                    borderColor: selected ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: selected ? colors.primaryText : colors.text,
+                    }}
+                  >
+                    {lang.flag} {lang.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Baris Arah & Swap */}
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "center",
+              alignItems: "center",
+              marginBottom: 12,
+              gap: 12,
+            }}
+          >
+            <Text
+              style={{ fontSize: 14, fontWeight: "bold", color: colors.text }}
+            >
+              {activeSource.flag} {activeSource.label}
+            </Text>
+
+            <TouchableOpacity
+              onPress={swapLanguages}
+              style={{
+                backgroundColor: colors.iconBg,
+                padding: 8,
+                borderRadius: 20,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Ionicons
+                name="swap-horizontal"
+                size={20}
+                color={colors.primary}
+              />
+            </TouchableOpacity>
+
+            <Text
+              style={{ fontSize: 14, fontWeight: "bold", color: colors.text }}
+            >
+              {activeTarget.flag} {activeTarget.label}
+            </Text>
+          </View>
 
           <Text
-            style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}
+            style={{
+              fontSize: 12,
+              fontWeight: "700",
+              color: colors.textMuted,
+              marginBottom: 8,
+            }}
           >
-            {targetLang === "en" ? "English" : "Indonesia"}
+            KE BAHASA
           </Text>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {LANGUAGES.map((lang) => {
+              const selected = targetLang === lang.code;
+              return (
+                <TouchableOpacity
+                  key={`tgt-${lang.code}`}
+                  onPress={() => handleSelectTarget(lang.code)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    backgroundColor: selected
+                      ? colors.primary
+                      : colors.iconBg,
+                    borderWidth: 1,
+                    borderColor: selected ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "bold",
+                      color: selected ? colors.primaryText : colors.text,
+                    }}
+                  >
+                    {lang.flag} {lang.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
 
-        {}
+        {/* Input Teks */}
         <View style={{ marginBottom: 16 }}>
           <TextInput
             style={{
@@ -102,13 +275,10 @@ export default function TranslateScreen() {
               padding: 16,
               minHeight: 120,
               color: colors.text,
+              fontSize: 16,
               textAlignVertical: "top",
             }}
-            placeholder={
-              sourceLang === "en"
-                ? "Type in English..."
-                : "Ketik dalam Bahasa Indonesia..."
-            }
+            placeholder={activeSource.placeholder}
             placeholderTextColor={colors.textMuted}
             value={inputText}
             onChangeText={setInputText}
@@ -146,13 +316,15 @@ export default function TranslateScreen() {
           </View>
         )}
 
-        {}
+        {/* Pesan Error */}
         {errorMsg && (
           <View
             style={{
               backgroundColor: colors.wrongBg,
               padding: 16,
               borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.wrong,
             }}
           >
             <Text style={{ color: colors.wrong, textAlign: "center" }}>
@@ -161,7 +333,7 @@ export default function TranslateScreen() {
           </View>
         )}
 
-        {}
+        {/* Hasil Terjemahan */}
         {resultText && !isLoading && (
           <View
             style={{
@@ -170,17 +342,19 @@ export default function TranslateScreen() {
               borderRadius: 16,
               borderLeftWidth: 4,
               borderLeftColor: colors.primary,
+              borderWidth: 1,
+              borderColor: colors.border,
             }}
           >
             <Text
               style={{
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: "bold",
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
             >
-              Hasil Terjemahan:
+              Hasil ({activeTarget.flag} {activeTarget.label}):
             </Text>
             <Text style={{ fontSize: 20, color: colors.text, lineHeight: 28 }}>
               {resultText}
@@ -188,6 +362,6 @@ export default function TranslateScreen() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }

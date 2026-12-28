@@ -131,7 +131,8 @@ export default function LessonDetail() {
   };
 
   const handleFinish = () => {
-    router.replace("/quiz");
+    const target = lesson.language === "ja" ? "/quiz/ja" : "/quiz/en";
+    router.replace(target as any);
   };
 
   if (isFinished) {

@@ -24,10 +24,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Ambil sesi saat aplikasi pertama kali dibuka
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setIsLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+      })
+      .catch((error) => {
+        console.error("Gagal memuat sesi autentikasi:", error);
+        setSession(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
 
     // Dengarkan perubahan status autentikasi secara real-time
     const { data: authListener } = supabase.auth.onAuthStateChange(

@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -13,6 +14,7 @@ import {
 } from "react-native";
 import { useStyles, useTheme } from "../context/ThemeContext";
 import { supabase } from "../lib/supabase";
+import { getLocalProfile } from "../services/profileService";
 
 export default function HomeMenu() {
   const router = useRouter();
@@ -20,17 +22,39 @@ export default function HomeMenu() {
   const { colors } = useTheme();
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
-  useEffect(() => {
-    const getUser = async () => {
-      const { data } = await supabase.auth.getUser();
-      if (data?.user) {
-        setUserEmail(data.user.email ?? "Pengguna");
-      }
-    };
-    getUser();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+      const getUser = async () => {
+        const { data } = await supabase.auth.getUser();
+        if (data?.user && isActive) {
+          const user = data.user;
+          const local = await getLocalProfile(user.id);
+          const metadata = user.user_metadata ?? {};
+          const resolvedName =
+            local.fullName ||
+            (typeof metadata.full_name === "string" ? metadata.full_name : "") ||
+            (typeof metadata.username === "string" ? metadata.username : "") ||
+            user.email ||
+            "Pengguna";
+
+          if (isActive) {
+            setUserEmail(user.email ?? "Pengguna");
+            setUserName(resolvedName);
+            setAvatarUri(local.avatarUri ?? null);
+          }
+        }
+      };
+      getUser();
+      return () => {
+        isActive = false;
+      };
+    }, []),
+  );
 
   const handleLogout = async () => {
     const executeLogout = async () => {
@@ -74,15 +98,9 @@ export default function HomeMenu() {
     { id: 1, title: "Quiz", icon: "game-controller", route: "/quiz" },
     { id: 2, title: "Translate", icon: "language", route: "/translate" },
     { id: 3, title: "Camera", icon: "camera", route: "/camera" },
-    { id: 4, title: "Listening", icon: "headset", route: null },
+    { id: 4, title: "Music", icon: "musical-notes", route: "/music" },
     { id: 5, title: "Chatbot", icon: "chatbubbles", route: "/chatbot" },
     { id: 6, title: "Vocabulary", icon: "book", route: "/vocabulary" },
-    {
-      id: 7,
-      title: "Notifikasi",
-      icon: "notifications",
-      route: "/notifications",
-    },
   ];
 
   const handlePress = (route: string | null) => {
@@ -109,6 +127,39 @@ export default function HomeMenu() {
             marginBottom: 16,
           }}
         >
+          <TouchableOpacity
+            onPress={() => router.push("/profile" as any)}
+            style={{ marginRight: 12 }}
+          >
+            {avatarUri ? (
+              <Image
+                source={{ uri: avatarUri }}
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
+                  borderWidth: 2,
+                  borderColor: colors.primary,
+                }}
+              />
+            ) : (
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
+                  backgroundColor: colors.iconBg,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  borderWidth: 2,
+                  borderColor: colors.primary,
+                }}
+              >
+                <Ionicons name="person" size={24} color={colors.primary} />
+              </View>
+            )}
+          </TouchableOpacity>
+
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { marginBottom: 4 }]}>
               Mau belajar apa hari ini?
@@ -116,29 +167,47 @@ export default function HomeMenu() {
             <Text style={styles.headerSubtitle}>
               Login sebagai:{" "}
               <Text style={{ fontWeight: "bold", color: colors.primary }}>
-                {userEmail || "Memuat..."}
+                {userName || userEmail || "Memuat..."}
               </Text>
             </Text>
           </View>
 
-          <TouchableOpacity
-            onPress={handleLogout}
-            disabled={isLoggingOut}
-            style={{
-              backgroundColor: colors.wrongBg,
-              padding: 12,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: colors.wrong,
-              marginLeft: 10,
-            }}
-          >
-            {isLoggingOut ? (
-              <ActivityIndicator size="small" color={colors.wrong} />
-            ) : (
-              <Ionicons name="log-out-outline" size={24} color={colors.wrong} />
-            )}
-          </TouchableOpacity>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: 10 }}>
+            <TouchableOpacity
+              onPress={() => router.push("/notifications" as any)}
+              style={{
+                backgroundColor: colors.iconBg,
+                padding: 12,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.primary,
+              }}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={24}
+                color={colors.primary}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleLogout}
+              disabled={isLoggingOut}
+              style={{
+                backgroundColor: colors.wrongBg,
+                padding: 12,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.wrong,
+              }}
+            >
+              {isLoggingOut ? (
+                <ActivityIndicator size="small" color={colors.wrong} />
+              ) : (
+                <Ionicons name="log-out-outline" size={24} color={colors.wrong} />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Text style={[styles.headerSubtitle, { marginBottom: 24 }]}>

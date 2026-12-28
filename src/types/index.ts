@@ -7,6 +7,7 @@ export interface Lesson {
   totalWords: number;
   completedWords: number;
   icon: string;
+  language?: "en" | "ja";
 }
 
 export interface Question {

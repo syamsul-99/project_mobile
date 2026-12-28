@@ -1,259 +1,404 @@
-import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
-import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { useTheme } from "../../context/ThemeContext";
-import { supabase } from "../../lib/supabase";
+import { useStyles, useTheme } from "../../context/ThemeContext";
+import {
+  ENGLISH_VOCABULARY,
+  JAPANESE_VOCABULARY,
+  VocabularyItem,
+  VocabularyLanguage,
+} from "../../data/vocabulary";
 
-export default function CameraScreen() {
+export default function VocabularyScreen() {
+  const styles = useStyles();
   const { colors } = useTheme();
 
-  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [language, setLanguage] = useState<VocabularyLanguage>("ja");
+  const [activeWordId, setActiveWordId] = useState<string | null>(null);
+  const [activeStage, setActiveStage] = useState<"word" | "translation" | null>(
+    null,
+  );
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const [imageUri, setImageUri] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [resultText, setResultText] = useState<string | null>(null);
-  const [targetLang, setTargetLang] = useState("Indonesia");
+  const player = useAudioPlayer(null);
+  const status = useAudioPlayerStatus(player);
 
-  // 2. Ambil File dari Galeri
-  const pickDocument = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({ type: "image/*" });
-      if (!result.canceled && result.assets[0]) {
-        const uri = result.assets[0].uri;
-        setImageUri(uri);
+  useEffect(() => {
+    if (status.didJustFinish) {
+      setActiveWordId(null);
+      setActiveStage(null);
+    }
+  }, [status.didJustFinish]);
 
-        if (Platform.OS === "web") {
-          const response = await fetch(uri);
-          const blob = await response.blob();
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const base64String = (reader.result as string).split(",")[1];
-            processImage(
-              base64String,
-              result.assets[0].mimeType || "image/jpeg",
-            );
-          };
-          reader.readAsDataURL(blob);
-        } else {
-          const base64 = await FileSystem.readAsStringAsync(uri, {
-            encoding: FileSystem.EncodingType.Base64,
-          });
-          processImage(base64, result.assets[0].mimeType || "image/jpeg");
-        }
-      }
-    } catch (err) {
-      Alert.alert("Error", "Gagal mengambil dokumen: " + err);
+  const list = language === "ja" ? JAPANESE_VOCABULARY : ENGLISH_VOCABULARY;
+
+  const showMissingAudioNotice = (item: VocabularyItem) => {
+    const message = `Audio untuk "${item.word}" belum ditambahkan. Nanti bisa diisi di src/data/vocabulary.ts.`;
+    setNotice(message);
+    if (Platform.OS !== "web") {
+      Alert.alert("Audio Belum Tersedia", message);
     }
   };
 
-  // 3. Kirim ke Supabase Edge Function
-  const processImage = async (base64: string, mimeType: string) => {
-    setLoading(true);
-    setResultText(null);
+  const handlePressWord = async (item: VocabularyItem) => {
+    if (!item.audio) {
+      setActiveWordId(null);
+      setActiveStage(null);
+      showMissingAudioNotice(item);
+      return;
+    }
+
+    setNotice(null);
     try {
-      const { data, error } = await supabase.functions.invoke("ocr-translate", {
-        body: {
-          imageBase64: `data:${mimeType};base64,${base64}`,
-          targetLang,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-
-      setResultText(data.translatedText);
-    } catch (err: any) {
-      // Menampilkan pesan error asli dari Edge Function
-      let errorMessage = err.message;
-      if (err.context && typeof err.context.json === "function") {
-        try {
-          const errorBody = await err.context.json();
-          errorMessage = errorBody.error || errorMessage;
-        } catch (e) {}
+      setActiveWordId(item.id);
+      setActiveStage("word");
+      player.replace(item.audio);
+      await player.seekTo(0);
+      player.play();
+    } catch (error) {
+      console.error("Gagal memutar audio vocabulary:", error);
+      setActiveWordId(null);
+      setActiveStage(null);
+      const errMsg = `Gagal memutar audio untuk "${item.word}".`;
+      setNotice(errMsg);
+      if (Platform.OS !== "web") {
+        Alert.alert("Error Audio", errMsg);
       }
-      Alert.alert("Gagal Menerjemahkan", errorMessage);
-    } finally {
-      setLoading(false);
     }
   };
 
-  // --- TAMPILAN UTAMA ---
+  const handlePressTranslation = async (item: VocabularyItem) => {
+    if (!item.translationAudio) return;
+
+    setNotice(null);
+    try {
+      setActiveWordId(item.id);
+      setActiveStage("translation");
+      player.replace(item.translationAudio);
+      await player.seekTo(0);
+      player.play();
+    } catch (error) {
+      console.error("Gagal memutar audio terjemahan:", error);
+      setActiveWordId(null);
+      setActiveStage(null);
+      const errMsg = `Gagal memutar audio terjemahan untuk "${item.indonesian}".`;
+      setNotice(errMsg);
+      if (Platform.OS !== "web") {
+        Alert.alert("Error Audio", errMsg);
+      }
+    }
+  };
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={{ flex: 1 }}
-    >
-      <ScrollView
-        style={{ flex: 1, backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: 20, paddingBottom: 50 }}
-      >
-        <Text
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Text style={[styles.headerTitle, { marginBottom: 4 }]}>
+          Vocabulary
+        </Text>
+        <Text style={[styles.headerSubtitle, { marginBottom: 16 }]}>
+          Ketuk kata untuk memutar suara dan melihat artinya dalam Bahasa Indonesia.
+        </Text>
+
+        {/* Tab Switcher: Jepang / Inggris */}
+        <View
           style={{
-            fontSize: 24,
-            fontWeight: "bold",
-            color: colors.text,
-            marginBottom: 8,
+            flexDirection: "row",
+            backgroundColor: colors.surface,
+            borderRadius: 14,
+            padding: 4,
+            borderWidth: 1,
+            borderColor: colors.border,
+            marginBottom: 16,
           }}
         >
-          Scan & Translate
-        </Text>
-        <Text style={{ color: colors.textMuted, marginBottom: 20 }}>
-          Foto teks bahasa Inggris, lalu terjemahkan.
-        </Text>
-
-        {/* Pilihan Bahasa */}
-        <View style={{ flexDirection: "row", marginBottom: 20, gap: 10 }}>
           <TouchableOpacity
-            onPress={() => setTargetLang("Indonesia")}
+            onPress={() => {
+              setLanguage("ja");
+              setNotice(null);
+              setActiveWordId(null);
+              setActiveStage(null);
+            }}
             style={{
               flex: 1,
-              padding: 12,
-              backgroundColor:
-                targetLang === "Indonesia" ? colors.primary : colors.surface,
-              borderRadius: 8,
+              paddingVertical: 12,
+              borderRadius: 10,
               alignItems: "center",
-              borderWidth: 1,
-              borderColor: colors.border,
+              backgroundColor:
+                language === "ja" ? colors.primary : "transparent",
             }}
           >
             <Text
               style={{
-                color: targetLang === "Indonesia" ? "white" : colors.text,
                 fontWeight: "bold",
+                fontSize: 14,
+                color: language === "ja" ? colors.primaryText : colors.text,
               }}
             >
-              Ke Indonesia
+              🇯🇵 Jepang ({JAPANESE_VOCABULARY.length})
             </Text>
           </TouchableOpacity>
+
           <TouchableOpacity
-            onPress={() => setTargetLang("Inggris")}
+            onPress={() => {
+              setLanguage("en");
+              setNotice(null);
+              setActiveWordId(null);
+              setActiveStage(null);
+            }}
             style={{
               flex: 1,
-              padding: 12,
-              backgroundColor:
-                targetLang === "Inggris" ? colors.primary : colors.surface,
-              borderRadius: 8,
+              paddingVertical: 12,
+              borderRadius: 10,
               alignItems: "center",
-              borderWidth: 1,
-              borderColor: colors.border,
+              backgroundColor:
+                language === "en" ? colors.primary : "transparent",
             }}
           >
             <Text
               style={{
-                color: targetLang === "Inggris" ? "white" : colors.text,
                 fontWeight: "bold",
+                fontSize: 14,
+                color: language === "en" ? colors.primaryText : colors.text,
               }}
             >
-              Ke Inggris
+              🇬🇧 Inggris ({ENGLISH_VOCABULARY.length})
             </Text>
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          onPress={pickDocument}
-          style={{
-            backgroundColor: colors.surface,
-            padding: 16,
-            borderRadius: 10,
-            alignItems: "center",
-            marginBottom: 24,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text
-            style={{ color: colors.text, fontWeight: "bold", fontSize: 16 }}
-          >
-            🖼️ Pilih Foto dari Galeri
-          </Text>
-        </TouchableOpacity>
-
-        {/* Tampilan Gambar */}
-        {imageUri && (
-          <Image
-            source={{ uri: imageUri }}
-            style={{
-              width: "100%",
-              height: 200,
-              borderRadius: 12,
-              marginBottom: 20,
-            }}
-            resizeMode="contain"
-          />
-        )}
-
-        {/* Tampilan Loading */}
-        {loading && (
-          <View style={{ alignItems: "center", marginVertical: 20 }}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={{ color: colors.textMuted, marginTop: 10 }}>
-              AI sedang membaca gambar...
-            </Text>
-          </View>
-        )}
-
-        {/* Tampilan Hasil Terjemahan */}
-        {resultText && (
+        {/* Notice banner when audio is not attached yet */}
+        {notice && (
           <View
             style={{
-              backgroundColor: colors.surface,
-              padding: 20,
+              backgroundColor: colors.wrongBg,
+              borderWidth: 1,
+              borderColor: colors.wrong,
               borderRadius: 12,
-              borderLeftWidth: 4,
-              borderLeftColor: colors.primary,
-              marginBottom: 30,
+              padding: 12,
+              marginBottom: 14,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
             }}
           >
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "bold",
-                color: colors.text,
-                marginBottom: 10,
-              }}
-            >
-              Hasil Terjemahan:
+            <Text style={{ color: colors.wrong, flex: 1, fontSize: 13 }}>
+              {notice}
             </Text>
-            <Text
-              style={{
-                fontSize: 18,
-                color: colors.text,
-                lineHeight: 28,
-                marginBottom: 15,
-              }}
-            >
-              {resultText}
-            </Text>
-
-            <TouchableOpacity
-              onPress={copyToClipboard}
-              style={{
-                backgroundColor: colors.primary,
-                padding: 12,
-                borderRadius: 8,
-                alignItems: "center",
-              }}
-            >
-              <Text
-                style={{ color: "white", fontWeight: "bold", fontSize: 14 }}
-              >
-                📋 Salin Teks
-              </Text>
+            <TouchableOpacity onPress={() => setNotice(null)} hitSlop={8}>
+              <Ionicons name="close" size={18} color={colors.wrong} />
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Word List */}
+        {list.map((item, index) => {
+          const isWordPlaying =
+            activeWordId === item.id &&
+            activeStage === "word" &&
+            status.playing;
+          const isTranslationPlaying =
+            activeWordId === item.id &&
+            activeStage === "translation" &&
+            status.playing;
+          const isAnyPlaying = isWordPlaying || isTranslationPlaying;
+          const hasAudio = Boolean(item.audio);
+          const hasTranslationAudio = Boolean(item.translationAudio);
+
+          return (
+            <View
+              key={item.id}
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 16,
+                marginBottom: 12,
+                borderWidth: 1.5,
+                borderColor: isAnyPlaying ? colors.primary : colors.border,
+                overflow: "hidden",
+              }}
+            >
+              {/* Bagian atas: Audio kata Jepang/Inggris */}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => handlePressWord(item)}
+                style={{
+                  paddingHorizontal: 16,
+                  paddingTop: 14,
+                  paddingBottom: 12,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 12 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 8,
+                      marginBottom: 4,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: "700",
+                        color: colors.textMuted,
+                      }}
+                    >
+                      #{index + 1}
+                    </Text>
+                    <View
+                      style={{
+                        backgroundColor: colors.iconBg,
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 8,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: "600",
+                          color: colors.primary,
+                        }}
+                      >
+                        {item.category}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text
+                    style={{
+                      fontSize: 20,
+                      fontWeight: "bold",
+                      color: colors.text,
+                    }}
+                  >
+                    {item.word}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: colors.primary,
+                      fontWeight: "600",
+                      marginTop: 2,
+                    }}
+                  >
+                    {item.reading}
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    backgroundColor: isWordPlaying
+                      ? colors.primary
+                      : hasAudio
+                        ? colors.iconBg
+                        : colors.progressTrack,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Ionicons
+                    name={
+                      isWordPlaying
+                        ? "volume-high"
+                        : hasAudio
+                          ? "volume-medium"
+                          : "volume-mute"
+                    }
+                    size={22}
+                    color={
+                      isWordPlaying
+                        ? colors.primaryText
+                        : hasAudio
+                          ? colors.primary
+                          : colors.textMuted
+                    }
+                  />
+                </View>
+              </TouchableOpacity>
+
+              {/* Divider */}
+              <View
+                style={{
+                  height: 1,
+                  backgroundColor: colors.border,
+                  marginHorizontal: 16,
+                }}
+              />
+
+              {/* Bagian bawah: Audio terjemahan Bahasa Indonesia */}
+              <TouchableOpacity
+                activeOpacity={hasTranslationAudio ? 0.75 : 1}
+                disabled={!hasTranslationAudio}
+                onPress={() => handlePressTranslation(item)}
+                style={{
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    flex: 1,
+                    paddingRight: 12,
+                    color: isTranslationPlaying
+                      ? colors.primary
+                      : colors.textSecondary,
+                    fontWeight: isTranslationPlaying ? "600" : "400",
+                  }}
+                >
+                  🇮🇩 {item.indonesian}
+                </Text>
+
+                {hasTranslationAudio ? (
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      backgroundColor: isTranslationPlaying
+                        ? colors.primary
+                        : colors.iconBg,
+                      justifyContent: "center",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Ionicons
+                      name={
+                        isTranslationPlaying ? "volume-high" : "volume-medium"
+                      }
+                      size={18}
+                      color={
+                        isTranslationPlaying
+                          ? colors.primaryText
+                          : colors.primary
+                      }
+                    />
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            </View>
+          );
+        })}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

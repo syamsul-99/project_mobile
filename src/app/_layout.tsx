@@ -28,8 +28,56 @@ function ThemedStack() {
   const router = useRouter();
 
   // Ref untuk listener notifikasi
-  const notificationListener = useRef<any>();
-  const responseListener = useRef<any>();
+  const notificationListener = useRef<ReturnType<
+    typeof Notifications.addNotificationReceivedListener
+  > | null>(null);
+  const responseListener = useRef<ReturnType<
+    typeof Notifications.addNotificationResponseReceivedListener
+  > | null>(null);
+
+  const routeToMissionScreen = (data: Record<string, unknown> | undefined) => {
+    if (!data) {
+      router.replace("/");
+      return;
+    }
+
+    if (data.screen === "/") {
+      router.replace("/");
+      return;
+    }
+    if (data.screen === "/quiz" || data.screen === "quiz") {
+      router.push("/quiz");
+      return;
+    }
+    if (data.screen === "/chatbot" || data.screen === "chatbot") {
+      router.push("/chatbot");
+      return;
+    }
+    if (data.screen === "/notifications" || data.screen === "notifications") {
+      router.push("/notifications");
+      return;
+    }
+    if (
+      data.screen === "/push" ||
+      data.screen === "/notifications/push" ||
+      data.screen === "push"
+    ) {
+      router.push("/notifications/push");
+      return;
+    }
+
+    if (data.type === "study_reminder") {
+      router.push("/quiz");
+    } else if (data.type === "chatbot_reminder") {
+      router.push("/chatbot");
+    } else if (data.type === "scheduled_reminder") {
+      router.push("/notifications");
+    } else if (data.orderId) {
+      router.push("/chatbot");
+    } else {
+      router.replace("/");
+    }
+  };
 
   // 1. Route Guard (Auth)
   useEffect(() => {
@@ -46,6 +94,18 @@ function ThemedStack() {
 
   // 2. Listener Notifikasi & Routing
   useEffect(() => {
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (!response) return;
+        const data = response.notification.request.content.data as
+          | Record<string, unknown>
+          | undefined;
+        routeToMissionScreen(data);
+      })
+      .catch((error) => {
+        console.error("Gagal membaca respons notifikasi awal:", error);
+      });
+
     // Listener saat notifikasi diterima ketika app foreground
     notificationListener.current =
       Notifications.addNotificationReceivedListener((notification) => {
@@ -55,29 +115,16 @@ function ThemedStack() {
     // Listener saat user mengetuk notifikasi
     responseListener.current =
       Notifications.addNotificationResponseReceivedListener((response) => {
-        const data = response.notification.request.content.data;
-
-        // Routing berdasarkan tipe notifikasi
-        if (data?.type === "study_reminder") {
-          router.push("/quiz");
-        } else if (data?.type === "scheduled_reminder") {
-          router.push("/notifications");
-        } else if (data?.orderId) {
-          router.push("/chatbot");
-        } else {
-          router.push("/");
-        }
+        const data = response.notification.request.content.data as Record<
+          string,
+          unknown
+        >;
+        routeToMissionScreen(data);
       });
 
     return () => {
-      if (notificationListener.current) {
-        Notifications.removeNotificationSubscription(
-          notificationListener.current,
-        );
-      }
-      if (responseListener.current) {
-        Notifications.removeNotificationSubscription(responseListener.current);
-      }
+      notificationListener.current?.remove();
+      responseListener.current?.remove();
     };
   }, []);
 
@@ -118,7 +165,15 @@ function ThemedStack() {
         />
         <Stack.Screen
           name="quiz/index"
-          options={{ title: "Daftar Pelajaran" }}
+          options={{ title: "Pilih Bahasa Quiz" }}
+        />
+        <Stack.Screen
+          name="quiz/en"
+          options={{ title: "Quiz Bahasa Inggris" }}
+        />
+        <Stack.Screen
+          name="quiz/ja"
+          options={{ title: "Quiz Bahasa Jepang" }}
         />
         <Stack.Screen
           name="quiz/lesson/[id]"
@@ -135,11 +190,23 @@ function ThemedStack() {
         <Stack.Screen name="camera/index" options={{ title: "Scan Teks" }} />
         <Stack.Screen
           name="notifications/index"
-          options={{ title: "Notifikasi Lokal" }}
+          options={{ title: "Pengingat Harian" }}
         />
         <Stack.Screen
           name="notifications/push"
           options={{ title: "Push Token" }}
+        />
+        <Stack.Screen
+          name="vocabulary/index"
+          options={{ title: "Vocabulary" }}
+        />
+        <Stack.Screen
+          name="music/index"
+          options={{ title: "Music Breakdown" }}
+        />
+        <Stack.Screen
+          name="profile/index"
+          options={{ title: "Profil Saya" }}
         />
       </Stack>
     </>

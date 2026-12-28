@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "665833527813",
+    "project_id": "testmobile-e9934",
+    "storage_bucket": "testmobile-e9934.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665833527813:android:42b28d672c823fbb791a6c",
+        "android_client_info": {
+          "package_name": "com.djody328.testmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBayzqB8JzWMe4RqxcG37JRTC4FjwtNYUE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

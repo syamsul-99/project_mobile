@@ -1,6 +1,6 @@
 import { Lesson } from "../types";
 
-export const lessons: Lesson[] = [
+export const englishLessons: Lesson[] = [
   {
     id: 1,
     title: "Sapaan Dasar",
@@ -10,6 +10,7 @@ export const lessons: Lesson[] = [
     totalWords: 10,
     completedWords: 0,
     icon: "chatbubbles",
+    language: "en",
   },
   {
     id: 2,
@@ -20,6 +21,7 @@ export const lessons: Lesson[] = [
     totalWords: 10,
     completedWords: 0,
     icon: "color-palette",
+    language: "en",
   },
   {
     id: 3,
@@ -30,6 +32,7 @@ export const lessons: Lesson[] = [
     totalWords: 10,
     completedWords: 0,
     icon: "people",
+    language: "en",
   },
   {
     id: 4,
@@ -40,5 +43,55 @@ export const lessons: Lesson[] = [
     totalWords: 10,
     completedWords: 0,
     icon: "restaurant",
+    language: "en",
   },
 ];
+
+export const japaneseLessons: Lesson[] = [
+  {
+    id: 101,
+    title: "Sapaan Jepang",
+    englishTitle: "Aisatsu (挨拶)",
+    description: "Konnichiwa, Arigatou, Sumimasen",
+    level: "beginner",
+    totalWords: 10,
+    completedWords: 0,
+    icon: "chatbubbles",
+    language: "ja",
+  },
+  {
+    id: 102,
+    title: "Angka & Warna Jepang",
+    englishTitle: "Suuji & Iro (数字と色)",
+    description: "Ichi, Ni, San, Aka, Ao",
+    level: "beginner",
+    totalWords: 10,
+    completedWords: 0,
+    icon: "color-palette",
+    language: "ja",
+  },
+  {
+    id: 103,
+    title: "Keluarga Jepang",
+    englishTitle: "Kazoku (家族)",
+    description: "Haha, Chichi, Ani, Imouto",
+    level: "intermediate",
+    totalWords: 10,
+    completedWords: 0,
+    icon: "people",
+    language: "ja",
+  },
+  {
+    id: 104,
+    title: "Percakapan Sehari-hari",
+    englishTitle: "Nichijou Kaiwa (日常会話)",
+    description: "Ogenki desu ka, Ikura desu ka",
+    level: "advanced",
+    totalWords: 10,
+    completedWords: 0,
+    icon: "restaurant",
+    language: "ja",
+  },
+];
+
+export const lessons: Lesson[] = [...englishLessons, ...japaneseLessons];
