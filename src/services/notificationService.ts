@@ -273,7 +273,7 @@ export async function registerForPushNotificationsAsync(): Promise<
   const projectId =
     Constants?.expoConfig?.extra?.eas?.projectId ??
     Constants?.easConfig?.projectId ??
-    "2a16b704-6467-429e-9738-7dafbd0a101b";
+    "9efaf783-366f-4ab0-aed4-07a9396920a0";
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
