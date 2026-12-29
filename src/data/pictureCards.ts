@@ -25,7 +25,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japaneseReading: "Hon",
     indonesian: "Buku",
     englishAudio: require("../inggris sound/Book.mp3"),
-    japaneseAudio: require("../bahasa jepang sound/本.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/hon.mp3"),
   },
   {
     id: "water",
@@ -37,7 +37,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japaneseReading: "Mizu",
     indonesian: "Air",
     englishAudio: require("../inggris sound/Water.mp3"),
-    japaneseAudio: require("../bahasa jepang sound/水.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/mizu.mp3"),
   },
   {
     id: "food",
@@ -49,7 +49,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japaneseReading: "Gohan",
     indonesian: "Nasi / Makanan",
     englishAudio: require("../inggris sound/Food.mp3"),
-    japaneseAudio: require("../bahasa jepang sound/ご飯.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/gohan.mp3"),
   },
   {
     id: "school",
@@ -61,7 +61,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japaneseReading: "Gakkou",
     indonesian: "Sekolah",
     englishAudio: require("../inggris sound/School.mp3"),
-    japaneseAudio: require("../bahasa jepang sound/学校.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/gakkou.mp3"),
   },
   {
     id: "house",
@@ -73,6 +73,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japaneseReading: "Ie",
     indonesian: "Rumah",
     englishAudio: require("../inggris sound/House.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/ie.mp3"),
   },
   {
     id: "apple",
@@ -83,6 +84,8 @@ export const PICTURE_CARDS: PictureCard[] = [
     japanese: "りんご",
     japaneseReading: "Ringo",
     indonesian: "Apel",
+    englishAudio: require("../inggris sound/Apple.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/ringo.mp3"),
   },
   {
     id: "bag",
@@ -93,6 +96,8 @@ export const PICTURE_CARDS: PictureCard[] = [
     japanese: "かばん",
     japaneseReading: "Kaban",
     indonesian: "Tas",
+    englishAudio: require("../inggris sound/Bag.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/kaban.mp3"),
   },
   {
     id: "umbrella",
@@ -103,5 +108,7 @@ export const PICTURE_CARDS: PictureCard[] = [
     japanese: "かさ",
     japaneseReading: "Kasa",
     indonesian: "Payung",
+    englishAudio: require("../inggris sound/Umbrella.mp3"),
+    japaneseAudio: require("../bahasa jepang sound/kasa.mp3"),
   },
 ];
